@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SyGMAT — Système de Gestion du Matériel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink:      #0d1117;
+      --paper:    #f5f0e8;
+      --accent:   #c8401a;
+      --accent2:  #2b6b4f;
+      --muted:    #7a7060;
+      --grid:     rgba(13,17,23,.06);
+      --line:     rgba(13,17,23,.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background grid ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 3rem;
+      height: 64px;
+      background: rgba(245,240,232,.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-logo {
+      font-family: 'Space Mono', monospace;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .nav-logo span { color: var(--accent); }
+
+    .nav-links { display: flex; gap: 2rem; align-items: center; }
+
+    .nav-links a {
+      font-size: .82rem;
+      font-weight: 500;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    .btn-nav {
+      padding: .55rem 1.3rem;
+      background: var(--ink);
+      color: var(--paper) !important;
+      border-radius: 2px;
+      font-size: .8rem !important;
+    }
+    .btn-nav:hover { background: var(--accent) !important; color: var(--paper) !important; }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 0 3rem;
+      gap: 4rem;
+    }
+
+    .hero-left { padding-top: 64px; }
+
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-family: 'Space Mono', monospace;
+      font-size: .72rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-tag::before {
+      content: ''; width: 24px; height: 1px; background: var(--accent);
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.8rem, 5vw, 4.5rem);
+      line-height: 1.05;
+      color: var(--ink);
+      margin-bottom: 1.5rem;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent2);
+    }
+
+    .hero-desc {
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 480px;
+      margin-bottom: 2.5rem;
+    }
+
+    .hero-cta {
+      display: flex; gap: 1rem; flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .85rem 2rem;
+      font-size: .9rem;
+      font-weight: 600;
+      letter-spacing: .03em;
+      text-decoration: none;
+      border-radius: 2px;
+      transition: all .25s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .btn-primary:hover { background: var(--accent); transform: translateY(-1px); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+    }
+    .btn-outline:hover { background: var(--ink); color: var(--paper); }
+
+    /* ── HERO VISUAL ── */
+    .hero-right {
+      position: relative;
+      padding-top: 64px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .hero-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      width: 100%;
+      max-width: 440px;
+      overflow: hidden;
+      box-shadow: 8px 8px 0 var(--line);
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .card-header {
+      background: var(--ink);
+      padding: .75rem 1.25rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f56; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #27c93f; }
+
+    .card-title {
+      margin-left: auto;
+      font-family: 'Space Mono', monospace;
+      font-size: .7rem;
+      color: rgba(255,255,255,.5);
+      letter-spacing: .1em;
+    }
+
+    .card-body { padding: 1.5rem; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 1rem;
+    }
+
+    .stat-val {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: .72rem;
+      font-weight: 500;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: .3rem;
+    }
+
+    .stat.accent .stat-val { color: var(--accent); }
+    .stat.green .stat-val { color: var(--accent2); }
+
+    .equip-list { display: flex; flex-direction: column; gap: .6rem; }
+
+    .equip-item {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .6rem .8rem;
+      border-radius: 3px;
+      font-size: .85rem;
+    }
+
+    .equip-item:nth-child(1) { background: rgba(43,107,79,.08); }
+    .equip-item:nth-child(2) { background: rgba(200,64,26,.08); }
+    .equip-item:nth-child(3) { background: rgba(13,17,23,.05); }
+
+    .equip-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+
+    .equip-name { flex: 1; font-weight: 500; color: var(--ink); }
+
+    .equip-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: .65rem;
+      padding: .2rem .5rem;
+      border-radius: 2px;
+    }
+
+    .badge-ok { background: rgba(43,107,79,.15); color: var(--accent2); }
+    .badge-out { background: rgba(200,64,26,.15); color: var(--accent); }
+    .badge-maint { background: rgba(13,17,23,.1); color: var(--muted); }
+
+    /* ── FEATURES ── */
+    .features {
+      position: relative; z-index: 1;
+      padding: 7rem 3rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-label {
+      font-family: 'Space Mono', monospace;
+      font-size: .72rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      display: flex; align-items: center; gap: .6rem;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+    h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      color: var(--ink);
+      margin-bottom: 3.5rem;
+      max-width: 600px;
+      line-height: 1.2;
+    }
+
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5px;
+      border: 1.5px solid var(--line);
+    }
+
+    .feat {
+      background: var(--paper);
+      padding: 2.5rem 2rem;
+      border: none;
+      transition: background .2s;
+    }
+
+    .feat:hover { background: white; }
+
+    .feat-icon {
+      font-size: 2rem;
+      margin-bottom: 1.2rem;
+      display: block;
+    }
+
+    .feat h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.25rem;
+      margin-bottom: .6rem;
+    }
+
+    .feat p { font-size: .88rem; line-height: 1.65; color: var(--muted); }
+
+    /* ── STACK ── */
+    .stack-section {
+      position: relative; z-index: 1;
+      padding: 5rem 3rem;
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .stack-section .section-label { color: var(--accent); }
+    .stack-section .section-label::after { background: rgba(255,255,255,.15); }
+    .stack-section h2 { color: var(--paper); }
+
+    .tech-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+    }
+
+    .tech-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: .75rem;
+      letter-spacing: .06em;
+      padding: .5rem 1rem;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 2px;
+      color: rgba(255,255,255,.75);
+      transition: all .2s;
+    }
+
+    .tech-tag:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative; z-index: 1;
+      padding: 2rem 3rem;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    footer strong { color: var(--ink); font-weight: 600; }
+
+    /* ── CHAT WIDGET ── */
+    #chat-btn {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 200;
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 1.4rem;
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,.25);
+      transition: background .2s, transform .2s;
+    }
+    #chat-btn:hover { background: var(--accent); transform: scale(1.1); }
+
+    #chat-panel {
+      position: fixed;
+      bottom: 5.5rem; right: 2rem;
+      z-index: 200;
+      width: 340px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      box-shadow: 0 8px 40px rgba(0,0,0,.15);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      max-height: 480px;
+    }
+
+    #chat-panel.open { display: flex; }
+
+    .chat-head {
+      background: var(--ink);
+      padding: .9rem 1.2rem;
+      color: var(--paper);
+      display: flex; align-items: center; gap: .6rem;
+    }
+
+    .chat-head-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #27c93f; flex-shrink: 0;
+    }
+
+    .chat-head-title { font-weight: 600; font-size: .9rem; flex: 1; }
+    .chat-head-sub { font-size: .7rem; color: rgba(255,255,255,.5); }
+
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: .6rem .9rem;
+      border-radius: 4px;
+      font-size: .85rem;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .msg-bot { background: var(--paper); color: var(--ink); align-self: flex-start; }
+    .msg-user { background: var(--ink); color: var(--paper); align-self: flex-end; }
+
+    .chat-input-row {
+      padding: .75rem 1rem;
+      border-top: 1px solid var(--line);
+      display: flex; gap: .5rem;
+    }
+
+    #chat-input {
+      flex: 1;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: .5rem .75rem;
+      font-size: .85rem;
+      font-family: inherit;
+      outline: none;
+    }
+    #chat-input:focus { border-color: var(--ink); }
+
+    #chat-send {
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      border-radius: 3px;
+      padding: .5rem .9rem;
+      cursor: pointer;
+      font-size: .85rem;
+      font-weight: 600;
+      transition: background .2s;
+    }
+    #chat-send:hover { background: var(--accent); }
+
+    @media (max-width: 768px) {
+      .hero { grid-template-columns: 1fr; padding: 0 1.5rem; }
+      .hero-right { display: none; }
+      nav { padding: 0 1.5rem; }
+      .features, .stack-section { padding: 4rem 1.5rem; }
+      footer { flex-direction: column; gap: .5rem; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="/" class="nav-logo">SyG<span>MAT</span></a>
+  <div class="nav-links">
+    <a href="#fonctionnalites">Modules</a>
+    <a href="#tech">Technologies</a>
+    <a href="/api/v1/materiels/">API</a>
+    <a href="/admin/" class="btn-nav">Administration</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <p class="hero-tag">UFR Sciences de l'Ingénieur</p>
+    <h1>Gérez le <em>matériel</em><br>topographique<br>et geodésique.</h1>
+    <p class="hero-desc">
+      SyGMAT centralise l'emprunt, la traçabilité terrain et la maintenance
+      de vos équipements GNSS, stations totales et télémètres — avec un
+      assistant IA intégré.
+    </p>
+    <div class="hero-cta">
+      <a href="/api/v1/" class="btn btn-primary">→ Explorer l'API</a>
+      <a href="/admin/" class="btn btn-outline">Administration</a>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="hero-card">
+      <div class="card-header">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <span class="card-title">PARC MATÉRIEL</span>
+      </div>
+      <div class="card-body">
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="stat-val">24</div>
+            <div class="stat-label">Équipements</div>
+          </div>
+          <div class="stat green">
+            <div class="stat-val">18</div>
+            <div class="stat-label">Disponibles</div>
+          </div>
+          <div class="stat accent">
+            <div class="stat-val">4</div>
+            <div class="stat-label">Empruntés</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">2</div>
+            <div class="stat-label">Maintenance</div>
+          </div>
+        </div>
+        <div class="equip-list">
+          <div class="equip-item">
+            <div class="equip-dot" style="background:var(--accent2)"></div>
+            <span class="equip-name">Station Totale Leica</span>
+            <span class="equip-badge badge-ok">Disponible</span>
+          </div>
+          <div class="equip-item">
+            <div class="equip-dot" style="background:var(--accent)"></div>
+            <span class="equip-name">Récepteur GNSS Trimble</span>
+            <span class="equip-badge badge-out">Emprunté</span>
+          </div>
+          <div class="equip-item">
+            <div class="equip-dot" style="background:var(--muted)"></div>
+            <span class="equip-name">Télémètre Topcon</span>
+            <span class="equip-badge badge-maint">Révision</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="fonctionnalites">
+  <p class="section-label">Modules fonctionnels</p>
+  <h2>Tout le cycle d'emprunt,<br>en un seul endroit.</h2>
+
+  <div class="feat-grid">
+    <div class="feat">
+
+      <a href="/api/v1/etudiant/"><span class="feat-icon">🎓</span> <h3>Module Étudiant</h3> </a>
+
+      <p>Catalogue interactif, soumission de demande avec dates et localisation GPS, suivi de statut en temps réel et historique personnel.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">🗺️</span>
+      <h3>Géolocalisation</h3>
+      <p>Carte Leaflet / OpenStreetMap intégrée pour renseigner précisément l'emplacement d'utilisation du matériel sur le terrain.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">🤖</span>
+      <h3>Assistant IA</h3>
+      <p>Chatbot fine-tuné sur les manuels Leica, Trimble et Topcon. Répond en français aux questions de mise en station, calibration et précautions.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">📊</span>
+      <h3>Tableau de bord</h3>
+      <p>Taux d'utilisation, demandes en attente, retards et équipements en maintenance — synthèse en temps réel pour les administrateurs.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">🔧</span>
+      <h3>Gestion maintenance</h3>
+      <p>Signalement de panne, suivi des réparations, historique complet par équipement et libération automatique à la résolution.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">🔐</span>
+      <h3>Rôles & Droits</h3>
+      <p>Quatre profils (étudiant, enseignant, technicien, administrateur) avec permissions granulaires gérées via JWT.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STACK -->
+<section class="stack-section" id="tech">
+  <p class="section-label">Stack technologique</p>
+  <h2>Construit sur des fondations robustes.</h2>
+  <div class="tech-list">
+    <span class="tech-tag">Python 3.11+</span>
+    <span class="tech-tag">Django 5</span>
+    <span class="tech-tag">Django REST Framework</span>
+    <span class="tech-tag">JWT (SimpleJWT)</span>
+    <span class="tech-tag">SQLite → PostGIS</span>
+    <span class="tech-tag">Leaflet.js</span>
+    <span class="tech-tag">OpenStreetMap</span>
+    <span class="tech-tag">Hugging Face Transformers</span>
+    <span class="tech-tag">PEFT / QLoRA</span>
+    <span class="tech-tag">Mistral 7B / LLaMA 2</span>
+    <span class="tech-tag">Bootstrap 5</span>
+    <span class="tech-tag">Pillow</span>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <strong>SyGMAT</strong> — Système de Gestion du Matériel Topographique &amp; Géodésique
+  </div>
+  <div>Développé par <strong>Aicha NDIAYE, Awa SOW</strong> · Licence 2 Géomatique · UFR Sciences de l'Ingénieur · 2026</div>
+</footer>
+
+<!-- CHATBOT WIDGET -->
+<button id="chat-btn" title="Assistant IA">📡</button>
+
+<div id="chat-panel">
+  <div class="chat-head">
+    <div class="chat-head-dot"></div>
+    <div>
+      <div class="chat-head-title">Assistant SyGMAT</div>
+      <div class="chat-head-sub">Posez vos questions sur le matériel</div>
+    </div>
+  </div>
+  <div id="chat-messages">
+    <div class="msg msg-bot">Bonjour 👋 Je suis l'assistant SyGMAT. Comment puis-je vous aider avec le matériel topographique ?</div>
+  </div>
+  <div class="chat-input-row">
+    <input id="chat-input" type="text" placeholder="Votre question…">
+    <button id="chat-send">↑</button>
+  </div>
+</div>
+
+<script>
+  // ── Chat widget (stub — branchez sur /api/v1/chat/ avec JWT) ──
+  const btn    = document.getElementById('chat-btn');
+  const panel  = document.getElementById('chat-panel');
+  const msgs   = document.getElementById('chat-messages');
+  const input  = document.getElementById('chat-input');
+  const send   = document.getElementById('chat-send');
+
+  btn.addEventListener('click', () => panel.classList.toggle('open'));
+
+  const STUBS = {
+    'station totale': "Pour mettre en station une station totale :\n1. Installez le trépied.\n2. Centrez et nivelez l'instrument.\n3. Ajustez la nivelle fine.\n4. Vérifiez la verticalité.",
+    'gnss': "Procédure GNSS :\n1. Antenne en zone dégagée.\n2. Attendre la fixation satellites.\n3. Vérifier PDOP < 3.\n4. Démarrer l'enregistrement.",
+    'emprunt': "Procédure d'emprunt :\n1. Connexion à votre compte.\n2. Sélection du matériel.\n3. Remplir le formulaire.\n4. Soumettre la demande.",
+  };
+
+  function addMsg(text, who) {
+    const d = document.createElement('div');
+    d.className = `msg msg-${who}`;
+    d.textContent = text;
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function getReply(msg) {
+    const lower = msg.toLowerCase();
+    for (const [key, val] of Object.entries(STUBS)) {
+      if (lower.includes(key)) return val;
+    }
+    return "Je suis l'assistant SyGMAT 📡. Posez-moi des questions sur l'utilisation du matériel topographique ou les procédures d'emprunt.";
+  }
+
+  function doSend() {
+    const text = input.value.trim();
+    if (!text) return;
+    addMsg(text, 'user');
+    input.value = '';
+    setTimeout(() => addMsg(getReply(text), 'bot'), 400);
+  }
+
+  send.addEventListener('click', doSend);
+  input.addEventListener('keydown', e => e.key === 'Enter' && doSend());
+</script>
+</body>
+</html>

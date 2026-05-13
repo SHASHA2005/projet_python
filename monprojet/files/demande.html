@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SyGMAT — Nouvelle demande d'emprunt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <style>
+    :root {
+      --bg:#0e1117; --bg2:#161b27; --bg3:#1e2535;
+      --border:rgba(99,120,171,.2); --border2:rgba(99,120,171,.4);
+      --text:#c8d4e8; --muted:#6878a6;
+      --accent:#4b9cf5; --accent2:#2dd4bf;
+      --warn:#f59e0b; --danger:#ef4444; --success:#22c55e;
+      --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif;
+      --r:8px;
+    }
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    html, body { font-family:var(--sans); background:var(--bg); color:var(--text); min-height:100vh; }
+
+    /* TOPBAR */
+    .topbar { background:var(--bg2); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 1.5rem; height:56px; gap:1rem; }
+    .topbar-logo { font-family:var(--mono); font-size:.88rem; font-weight:600; color:var(--accent); text-decoration:none; letter-spacing:.08em; }
+    .topbar-logo span { color:var(--accent2); }
+    .topbar-sep { width:1px; height:18px; background:var(--border2); }
+    .topbar-title { font-size:.82rem; font-weight:500; }
+    .topbar-right { margin-left:auto; display:flex; align-items:center; gap:.75rem; }
+    .avatar { width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:.65rem; font-weight:700; color:#fff; }
+    .topbar-user { display:flex; align-items:center; gap:.5rem; font-size:.78rem; color:var(--muted); }
+    .btn-sm { padding:.3rem .75rem; border-radius:4px; font-size:.75rem; font-weight:600; border:none; cursor:pointer; font-family:var(--sans); }
+    .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--muted); }
+    .btn-ghost:hover { border-color:var(--border2); color:var(--text); }
+
+    /* LAYOUT */
+    .page { max-width:920px; margin:0 auto; padding:2rem 1.5rem; }
+    .page-header { margin-bottom:1.75rem; }
+    .page-header h1 { font-size:1.3rem; font-weight:600; }
+    .page-header p { font-size:.82rem; color:var(--muted); margin-top:.25rem; }
+
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+
+    /* CARD */
+    .card { background:var(--bg2); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .card-header { padding:1rem 1.25rem; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:.6rem; }
+    .card-header .step { width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; font-size:.7rem; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:var(--mono); }
+    .card-header h2 { font-size:.9rem; font-weight:600; }
+    .card-body { padding:1.25rem; display:flex; flex-direction:column; gap:1rem; }
+
+    /* FIELDS */
+    .field { display:flex; flex-direction:column; gap:.3rem; }
+    .field-label { font-family:var(--mono); font-size:.65rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+    .field-required::after { content:' *'; color:var(--danger); }
+    .field input, .field select, .field textarea {
+      padding:.55rem .8rem; background:var(--bg3); border:1px solid var(--border);
+      border-radius:6px; color:var(--text); font-family:var(--sans); font-size:.85rem; outline:none; transition:border-color .2s;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color:var(--accent); }
+    .field select option { background:var(--bg3); }
+    .field textarea { resize:vertical; min-height:80px; }
+    .field-hint { font-size:.72rem; color:var(--muted); }
+    .field-error { font-size:.72rem; color:var(--danger); display:none; }
+    .field.invalid input, .field.invalid select { border-color:var(--danger); }
+    .field.invalid .field-error { display:block; }
+
+    /* MATÉRIELS SÉLECTIONNÉS */
+    .mat-selected { display:flex; flex-direction:column; gap:.5rem; }
+    .mat-row {
+      display:flex; align-items:center; gap:.65rem;
+      padding:.6rem .8rem; background:var(--bg3); border:1px solid var(--border);
+      border-radius:6px; font-size:.82rem;
+    }
+    .mat-row .mat-name { flex:1; font-weight:500; }
+    .mat-row .mat-qte { display:flex; align-items:center; gap:.4rem; }
+    .mat-row .mat-qte input { width:48px; padding:.25rem .4rem; text-align:center; }
+    .mat-row .btn-remove { background:transparent; border:none; color:var(--muted); cursor:pointer; font-size:1rem; transition:color .15s; }
+    .mat-row .btn-remove:hover { color:var(--danger); }
+    .btn-add-mat {
+      padding:.5rem .9rem; background:transparent; border:1px dashed var(--border2);
+      border-radius:6px; color:var(--accent); font-size:.82rem; cursor:pointer; font-family:var(--sans);
+      transition:all .15s; display:flex; align-items:center; gap:.4rem;
+    }
+    .btn-add-mat:hover { background:rgba(75,156,245,.08); }
+
+    /* DROPDOWN MATÉRIELS */
+    .mat-dropdown { position:relative; }
+    .mat-search { width:100%; }
+    .mat-results {
+      position:absolute; top:100%; left:0; right:0; z-index:200;
+      background:var(--panel,#242d3e); border:1px solid var(--border2);
+      border-radius:6px; max-height:200px; overflow-y:auto; display:none;
+      box-shadow:0 8px 24px rgba(0,0,0,.3);
+    }
+    .mat-results.open { display:block; }
+    .mat-result-item { padding:.55rem .8rem; font-size:.82rem; cursor:pointer; display:flex; justify-content:space-between; }
+    .mat-result-item:hover { background:rgba(75,156,245,.1); }
+    .mat-result-item .etat { font-family:var(--mono); font-size:.68rem; color:var(--success); }
+    .mat-result-item .etat.na { color:var(--muted); }
+
+    /* CARTE */
+    #map {
+      height:260px; border-radius:8px; overflow:hidden;
+      border:1px solid var(--border); background:var(--bg3);
+    }
+    .map-coords { display:flex; gap:.75rem; }
+    .map-coords .field { flex:1; }
+
+    /* FULL WIDTH */
+    .full-width { grid-column:1/-1; }
+
+    /* SUBMIT */
+    .form-actions { display:flex; gap:.75rem; align-items:center; margin-top:.5rem; }
+    .btn-submit {
+      flex:1; padding:.75rem; background:var(--accent); border:none; border-radius:var(--r);
+      color:#fff; font-family:var(--sans); font-size:.92rem; font-weight:600; cursor:pointer;
+      transition:background .15s, transform .1s;
+    }
+    .btn-submit:hover { background:#3b8de0; transform:translateY(-1px); }
+    .btn-submit:active { transform:none; }
+    .btn-submit:disabled { background:var(--bg3); color:var(--muted); cursor:not-allowed; transform:none; }
+    .btn-back { padding:.75rem 1.25rem; background:transparent; border:1px solid var(--border); border-radius:var(--r); color:var(--muted); cursor:pointer; font-family:var(--sans); font-size:.85rem; }
+    .btn-back:hover { border-color:var(--border2); }
+
+    /* RÉSUMÉ AVANT ENVOI */
+    .summary { background:var(--bg3); border:1px solid var(--border); border-radius:var(--r); padding:1rem 1.25rem; font-size:.82rem; line-height:1.7; color:var(--muted); display:none; }
+    .summary.visible { display:block; }
+    .summary strong { color:var(--text); }
+
+    /* TOAST */
+    #toast { position:fixed; bottom:1.5rem; right:1.5rem; padding:.75rem 1.25rem; border-radius:var(--r); font-size:.82rem; font-weight:500; z-index:9999; display:none; }
+    #toast.show { display:block; animation:slideUp .25s ease; }
+    #toast.success { background:rgba(34,197,94,.15); border:1px solid rgba(34,197,94,.3); color:var(--success); }
+    #toast.error   { background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.3); color:var(--danger); }
+    @keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1} }
+
+    /* SUCCESS STATE */
+    .success-screen { display:none; text-align:center; padding:4rem 2rem; }
+    .success-screen.visible { display:block; }
+    .success-icon { font-size:4rem; margin-bottom:1rem; }
+    .success-screen h2 { font-size:1.4rem; font-weight:600; margin-bottom:.75rem; }
+    .success-screen p { color:var(--muted); margin-bottom:2rem; line-height:1.6; }
+    .success-screen .btn-primary { padding:.75rem 2rem; background:var(--accent); border:none; border-radius:var(--r); color:#fff; font-size:.9rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; }
+
+    @media (max-width:680px) {
+      .form-grid { grid-template-columns:1fr; }
+      .page { padding:1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <a href="/" class="topbar-logo">SyG<span>MAT</span></a>
+  <div class="topbar-sep"></div>
+  <span class="topbar-title">Nouvelle demande d'emprunt</span>
+  <div class="topbar-right">
+    <div class="topbar-user">
+      <div class="avatar" id="user-avatar">?</div>
+      <span id="user-name">—</span>
+    </div>
+    <button class="btn-sm btn-ghost" onclick="history.back()">← Retour</button>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- FORMULAIRE -->
+  <div id="form-view">
+    <div class="page-header">
+      <h1>📋 Demande d'emprunt de matériel</h1>
+      <p>Renseignez les informations ci-dessous. Les champs marqués <span style="color:var(--danger)">*</span> sont obligatoires.</p>
+    </div>
+
+    <div class="form-grid">
+
+      <!-- ── ÉTAPE 1 : MATÉRIELS ── -->
+      <div class="card full-width">
+        <div class="card-header">
+          <div class="step">1</div>
+          <h2>Matériel(s) souhaité(s)</h2>
+        </div>
+        <div class="card-body">
+          <div class="mat-dropdown">
+            <div class="field">
+              <label class="field-label field-required">Rechercher et ajouter du matériel</label>
+              <input class="field input mat-search" id="mat-search" type="text" placeholder="Ex : Station totale, GNSS…" autocomplete="off" oninput="searchMateriel(this.value)">
+            </div>
+            <div class="mat-results" id="mat-results"></div>
+          </div>
+          <div class="mat-selected" id="mat-selected">
+            <div id="mat-empty" style="font-size:.8rem;color:var(--muted)">Aucun matériel sélectionné.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ÉTAPE 2 : DATES ── -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step">2</div>
+          <h2>Période d'emprunt</h2>
+        </div>
+        <div class="card-body">
+          <div class="field" id="f-debut">
+            <label class="field-label field-required">Date de début</label>
+            <input type="date" id="date-debut" oninput="validateDates()">
+            <span class="field-error">Date requise</span>
+          </div>
+          <div class="field" id="f-fin">
+            <label class="field-label field-required">Date de fin</label>
+            <input type="date" id="date-fin" oninput="validateDates()">
+            <span class="field-error" id="err-fin">Date requise</span>
+          </div>
+          <div class="field">
+            <label class="field-label">Motif du TP / usage</label>
+            <textarea id="motif" placeholder="Ex : Levé topographique sur le campus pour le TP de géodésie…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ÉTAPE 3 : EMPLACEMENT ── -->
+      <div class="card">
+        <div class="card-header">
+          <div class="step">3</div>
+          <h2>Lieu d'utilisation</h2>
+        </div>
+        <div class="card-body">
+          <div class="field" id="f-libelle">
+            <label class="field-label field-required">Nom du lieu</label>
+            <input type="text" id="libelle" placeholder="Ex : Campus UFR SI – Terrain A">
+            <span class="field-error">Lieu requis</span>
+          </div>
+          <div class="field">
+            <label class="field-label">Adresse / Description</label>
+            <input type="text" id="adresse" placeholder="Ex : Route de Thiès, 2 km nord du campus">
+          </div>
+          <div class="field">
+            <label class="field-label">Cliquez sur la carte pour positionner <span style="color:var(--accent2)">📍</span></label>
+            <div id="map"></div>
+            <div class="map-coords">
+              <div class="field">
+                <label class="field-label">Latitude</label>
+                <input type="number" id="latitude" step="0.000001" placeholder="14.7833" oninput="updateMarkerFromInputs()">
+              </div>
+              <div class="field">
+                <label class="field-label">Longitude</label>
+                <input type="number" id="longitude" step="0.000001" placeholder="-16.5167" oninput="updateMarkerFromInputs()">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── RÉSUMÉ + ENVOI ── -->
+      <div class="card full-width">
+        <div class="card-header">
+          <div class="step">4</div>
+          <h2>Confirmation</h2>
+        </div>
+        <div class="card-body">
+          <div class="summary visible" id="summary">—</div>
+          <div class="form-actions">
+            <button class="btn-back" onclick="history.back()">Annuler</button>
+            <button class="btn-submit" id="btn-submit" onclick="submitDemande()">📤 Soumettre la demande</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /form-grid -->
+  </div><!-- /form-view -->
+
+  <!-- SUCCÈS -->
+  <div class="success-screen" id="success-view">
+    <div class="success-icon">✅</div>
+    <h2>Demande envoyée !</h2>
+    <p>Votre demande a bien été soumise.<br>Vous recevrez une notification dès qu'elle sera traitée.</p>
+    <a href="/catalogue/" class="btn-primary">← Retour au catalogue</a>
+  </div>
+
+</div><!-- /page -->
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const API = '/api/v1';
+let ACCESS  = localStorage.getItem('sygmat_access')  || '';
+let REFRESH = localStorage.getItem('sygmat_refresh') || '';
+let _allMat = [];   // tous les matériels disponibles
+let _selected = {}; // { id: { materiel, quantite } }
+let _map, _marker;
+
+// ── Auth ──
+async function apiFetch(url, opts = {}) {
+  opts.headers = { ...opts.headers, Authorization: `Bearer ${ACCESS}`, 'Content-Type': 'application/json' };
+  let r = await fetch(url, opts);
+  if (r.status === 401) {
+    const ok = await doRefresh();
+    if (!ok) { window.location.href = '/'; return null; }
+    opts.headers.Authorization = `Bearer ${ACCESS}`;
+    r = await fetch(url, opts);
+  }
+  return r;
+}
+async function doRefresh() {
+  const r = await fetch(`${API}/auth/token/refresh/`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({refresh:REFRESH}) });
+  if (!r.ok) return false;
+  const d = await r.json();
+  ACCESS = d.access;
+  localStorage.setItem('sygmat_access', ACCESS);
+  return true;
+}
+
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+// ── Carte ──
+function initMap() {
+  _map = L.map('map', { zoomControl: true }).setView([14.7833, -16.5167], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap',
+    className: 'map-tiles',
+  }).addTo(_map);
+
+  _map.on('click', e => {
+    setMarker(e.latlng.lat, e.latlng.lng);
+  });
+
+  // Si un marqueur existe déjà, on le montre
+  const lat = parseFloat(document.getElementById('latitude').value);
+  const lng = parseFloat(document.getElementById('longitude').value);
+  if (lat && lng) setMarker(lat, lng);
+}
+
+function setMarker(lat, lng) {
+  if (_marker) _map.removeLayer(_marker);
+  _marker = L.marker([lat, lng], {
+    icon: L.divIcon({
+      html: '<div style="font-size:1.8rem;line-height:1;transform:translate(-50%,-100%)">📍</div>',
+      className: '', iconAnchor: [0, 0],
+    })
+  }).addTo(_map);
+  document.getElementById('latitude').value  = lat.toFixed(6);
+  document.getElementById('longitude').value = lng.toFixed(6);
+  updateSummary();
+}
+
+function updateMarkerFromInputs() {
+  const lat = parseFloat(document.getElementById('latitude').value);
+  const lng = parseFloat(document.getElementById('longitude').value);
+  if (!isNaN(lat) && !isNaN(lng)) {
+    setMarker(lat, lng);
+    _map.setView([lat, lng], 15);
+  }
+}
+
+// ── Matériels ──
+async function loadMat() {
+  const r = await apiFetch(`${API}/materiels/disponibles/`);
+  if (!r || !r.ok) return;
+  const data = await r.json();
+  _allMat = data.results || data;
+
+  // Présélectionner si ?materiel=ID dans l'URL
+  const params = new URLSearchParams(location.search);
+  const preId = parseInt(params.get('materiel'));
+  if (preId) {
+    const m = _allMat.find(x => x.id === preId);
+    if (m) addMateriel(m);
+  }
+}
+
+function searchMateriel(q) {
+  const res = document.getElementById('mat-results');
+  if (!q.trim()) { res.classList.remove('open'); return; }
+  const matches = _allMat.filter(m =>
+    !_selected[m.id] &&
+    (m.nom.toLowerCase().includes(q.toLowerCase()) || m.numero_serie.toLowerCase().includes(q.toLowerCase()))
+  );
+  if (!matches.length) {
+    res.innerHTML = '<div class="mat-result-item" style="color:var(--muted);cursor:default">Aucun résultat</div>';
+  } else {
+    res.innerHTML = matches.slice(0, 8).map(m => `
+      <div class="mat-result-item" onclick="addMateriel(${JSON.stringify(m).replace(/"/g,'&quot;')})">
+        <span>${m.nom} <span style="color:var(--muted);font-size:.75rem">${m.numero_serie}</span></span>
+        <span class="etat">${m.etat === 'disponible' ? '✓ Disponible' : ''}</span>
+      </div>`).join('');
+  }
+  res.classList.add('open');
+}
+
+function addMateriel(m) {
+  if (_selected[m.id]) return;
+  _selected[m.id] = { materiel: m, quantite: 1 };
+  document.getElementById('mat-search').value = '';
+  document.getElementById('mat-results').classList.remove('open');
+  renderSelected();
+  updateSummary();
+}
+
+function removeMateriel(id) {
+  delete _selected[id];
+  renderSelected();
+  updateSummary();
+}
+
+function renderSelected() {
+  const container = document.getElementById('mat-selected');
+  const emptyEl   = document.getElementById('mat-empty');
+  const ids = Object.keys(_selected);
+
+  if (!ids.length) {
+    emptyEl.style.display = '';
+    container.querySelectorAll('.mat-row').forEach(el => el.remove());
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  // Supprimer les anciennes lignes
+  container.querySelectorAll('.mat-row').forEach(el => el.remove());
+
+  ids.forEach(id => {
+    const { materiel: m, quantite } = _selected[id];
+    const row = document.createElement('div');
+    row.className = 'mat-row';
+    row.id = `mat-row-${id}`;
+    row.innerHTML = `
+      <span class="mat-name">🔭 ${m.nom}</span>
+      <span style="font-family:var(--mono);font-size:.72rem;color:var(--muted)">${m.numero_serie}</span>
+      <div class="mat-qte">
+        <span style="font-size:.75rem;color:var(--muted)">Qté :</span>
+        <input type="number" min="1" max="5" value="${quantite}"
+          style="width:48px;padding:.25rem .4rem;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);text-align:center"
+          onchange="_selected[${id}].quantite=Math.max(1,parseInt(this.value)||1); updateSummary()">
+      </div>
+      <button class="btn-remove" onclick="removeMateriel(${id})" title="Retirer">✕</button>`;
+    container.appendChild(row);
+  });
+}
+
+// ── Validation ──
+function validateDates() {
+  const debut = document.getElementById('date-debut').value;
+  const fin   = document.getElementById('date-fin').value;
+  const today = new Date().toISOString().slice(0, 10);
+
+  let ok = true;
+  const fd = document.getElementById('f-debut');
+  const ff = document.getElementById('f-fin');
+
+  if (!debut) { fd.classList.add('invalid'); ok = false; } else { fd.classList.remove('invalid'); }
+  if (!fin) { ff.classList.add('invalid'); document.getElementById('err-fin').textContent = 'Date requise'; ok = false; }
+  else if (fin < debut) { ff.classList.add('invalid'); document.getElementById('err-fin').textContent = 'La fin doit être après le début'; ok = false; }
+  else if (debut < today) { fd.classList.add('invalid'); ok = false; }
+  else { ff.classList.remove('invalid'); }
+
+  updateSummary();
+  return ok;
+}
+
+// ── Résumé ──
+function updateSummary() {
+  const debut = document.getElementById('date-debut').value;
+  const fin   = document.getElementById('date-fin').value;
+  const libelle = document.getElementById('libelle').value;
+  const ids = Object.keys(_selected);
+  const sumEl = document.getElementById('summary');
+
+  if (!ids.length && !debut) {
+    sumEl.innerHTML = '<span style="color:var(--muted);font-size:.8rem">Complétez le formulaire pour voir le résumé.</span>';
+    return;
+  }
+
+  const matList = ids.map(id => {
+    const { materiel: m, quantite } = _selected[id];
+    return `<strong>${quantite}× ${m.nom}</strong>`;
+  }).join(', ') || '<em>aucun</em>';
+
+  const fmt = d => d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }) : '—';
+
+  sumEl.innerHTML = `
+    🔭 <strong>Matériel :</strong> ${matList}<br>
+    📅 <strong>Du</strong> ${fmt(debut)} <strong>au</strong> ${fmt(fin)}<br>
+    📍 <strong>Lieu :</strong> ${libelle || '—'}
+  `;
+}
+
+// ── Soumission ──
+async function submitDemande() {
+  const ids = Object.keys(_selected);
+
+  // Validation
+  let errors = [];
+  if (!ids.length) { errors.push('Sélectionnez au moins un matériel.'); }
+  if (!validateDates()) { errors.push('Vérifiez les dates.'); }
+  const libelle = document.getElementById('libelle').value.trim();
+  if (!libelle) { document.getElementById('f-libelle').classList.add('invalid'); errors.push('Renseignez le lieu.'); }
+  else { document.getElementById('f-libelle').classList.remove('invalid'); }
+
+  if (errors.length) { toast(errors[0], 'error'); return; }
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  btn.textContent = '⏳ Envoi en cours…';
+
+  const payload = {
+    date_debut: document.getElementById('date-debut').value,
+    date_fin:   document.getElementById('date-fin').value,
+    motif:      document.getElementById('motif').value,
+    lignes: ids.map(id => ({
+      materiel: parseInt(id),
+      quantite: _selected[id].quantite,
+    })),
+    emplacement: {
+      libelle:   libelle,
+      adresse:   document.getElementById('adresse').value,
+      latitude:  parseFloat(document.getElementById('latitude').value) || null,
+      longitude: parseFloat(document.getElementById('longitude').value) || null,
+    },
+  };
+
+  const r = await apiFetch(`${API}/demandes/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+  if (r && r.ok) {
+    document.getElementById('form-view').style.display = 'none';
+    document.getElementById('success-view').classList.add('visible');
+  } else {
+    let msg = 'Erreur lors de l\'envoi.';
+    if (r) {
+      try {
+        const err = await r.json();
+        msg = JSON.stringify(err).slice(0, 120);
+      } catch (_) {}
+    }
+    toast(msg, 'error');
+    btn.disabled = false;
+    btn.textContent = '📤 Soumettre la demande';
+  }
+}
+
+// Fermer dropdown si clic ailleurs
+document.addEventListener('click', e => {
+  if (!e.target.closest('.mat-dropdown')) {
+    document.getElementById('mat-results').classList.remove('open');
+  }
+});
+
+// ── Init ──
+(function init() {
+  if (!ACCESS) { window.location.href = '/'; return; }
+  const name = localStorage.getItem('sygmat_user') || 'Étudiant';
+  document.getElementById('user-name').textContent = name;
+  document.getElementById('user-avatar').textContent = name.slice(0, 2).toUpperCase();
+
+  // Date min = aujourd'hui
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('date-debut').min = today;
+  document.getElementById('date-fin').min   = today;
+
+  // Carte et matériels
+  initMap();
+  loadMat();
+})();
+</script>
+</body>
+</html>

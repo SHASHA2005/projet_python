@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SyGMAT — Espace Étudiant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    :root {
+      --bg:       #0e1117;
+      --bg2:      #161b27;
+      --bg3:      #1e2535;
+      --panel:    #242d3e;
+      --border:   rgba(99,120,171,.18);
+      --border2:  rgba(99,120,171,.35);
+      --text:     #c8d4e8;
+      --muted:    #6878a6;
+      --accent:   #4b9cf5;
+      --accent2:  #2dd4bf;
+      --success:  #22c55e;
+      --warn:     #f59e0b;
+      --danger:   #ef4444;
+      --r:        10px;
+      --mono:     'IBM Plex Mono', monospace;
+      --body:     'IBM Plex Sans', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: var(--body); background: var(--bg); color: var(--text); overflow: hidden; }
+
+    /* ── LAYOUT ── */
+    .app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      padding: 0 1.25rem; gap: .75rem;
+    }
+    .logo { font-family: var(--mono); font-size: .88rem; font-weight: 600; color: var(--accent); letter-spacing: .08em; }
+    .logo span { color: var(--accent2); }
+    .topbar-div { width: 1px; height: 18px; background: var(--border2); }
+    .topbar-title { font-size: .8rem; color: var(--text); font-weight: 400; }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: .6rem; }
+    .notif-btn {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--bg3); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: .9rem; position: relative;
+      transition: border-color .2s;
+    }
+    .notif-btn:hover { border-color: var(--accent); }
+    .notif-dot {
+      position: absolute; top: 5px; right: 5px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--danger); border: 1.5px solid var(--bg2);
+    }
+    .user-chip {
+      display: flex; align-items: center; gap: .45rem;
+      padding: .25rem .65rem; border-radius: 20px;
+      background: var(--bg3); border: 1px solid var(--border);
+      font-size: .75rem; cursor: pointer; transition: border-color .2s;
+    }
+    .user-chip:hover { border-color: var(--accent); }
+    .av { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: .6rem; font-weight: 700; color: #fff; }
+
+    /* ── BODY ── */
+    .body { display: grid; grid-template-columns: 220px 1fr; overflow: hidden; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 1rem .75rem; gap: .2rem;
+      overflow-y: auto;
+    }
+    .sidebar-section {
+      font-family: var(--mono); font-size: .62rem; font-weight: 600;
+      letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+      padding: .8rem .5rem .3rem;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .55rem .75rem; border-radius: 8px;
+      font-size: .8rem; cursor: pointer;
+      color: var(--muted); border: 1px solid transparent;
+      transition: all .15s; user-select: none;
+    }
+    .nav-item:hover { background: var(--bg3); color: var(--text); }
+    .nav-item.active { background: rgba(75,156,245,.1); border-color: rgba(75,156,245,.25); color: var(--accent); }
+    .nav-item .nav-icon { font-size: 1rem; width: 18px; text-align: center; }
+    .nav-badge { margin-left: auto; background: var(--danger); color: #fff; font-size: .6rem; font-family: var(--mono); font-weight: 600; padding: .1rem .4rem; border-radius: 10px; }
+    .sidebar-footer { margin-top: auto; padding-top: .75rem; border-top: 1px solid var(--border); font-size: .7rem; color: var(--muted); line-height: 1.5; }
+    .sidebar-footer a { color: var(--accent); text-decoration: none; }
+
+    /* ── MAIN ── */
+    .main { overflow-y: auto; padding: 1.5rem 2rem; display: flex; flex-direction: column; gap: 1.5rem; }
+    .main::-webkit-scrollbar { width: 4px; }
+    .main::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* ── PAGE HEADER ── */
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .page-title { font-family: var(--mono); font-size: 1.1rem; font-weight: 600; color: var(--text); }
+    .page-subtitle { font-size: .78rem; color: var(--muted); margin-top: .15rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .5rem 1rem; border-radius: 8px; font-size: .8rem;
+      font-family: var(--body); font-weight: 500; cursor: pointer;
+      border: none; transition: all .15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #3b8de0; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border2); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.3); color: var(--danger); }
+    .btn-danger:hover { background: rgba(239,68,68,.25); }
+
+    /* ── STAT CARDS ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .stat-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 1rem 1.1rem;
+      display: flex; flex-direction: column; gap: .4rem;
+      transition: border-color .2s; cursor: default;
+    }
+    .stat-card:hover { border-color: var(--border2); }
+    .stat-label { font-size: .7rem; color: var(--muted); font-family: var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+    .stat-value { font-size: 1.6rem; font-weight: 600; font-family: var(--mono); line-height: 1; }
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.success { color: var(--success); }
+    .stat-value.warn { color: var(--warn); }
+    .stat-value.danger { color: var(--danger); }
+    .stat-hint { font-size: .7rem; color: var(--muted); }
+
+    /* ── SECTION ── */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; }
+    .section-title { font-size: .82rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: .5rem; }
+    .section-title::before { content: ''; display: block; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; }
+
+    /* ── CATALOGUE ── */
+    .filters { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .filter-chip {
+      padding: .3rem .75rem; border-radius: 20px; font-size: .75rem;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); cursor: pointer; transition: all .15s;
+      font-family: var(--body);
+    }
+    .filter-chip:hover { border-color: var(--border2); color: var(--text); }
+    .filter-chip.active { background: rgba(75,156,245,.15); border-color: rgba(75,156,245,.4); color: var(--accent); }
+    .search-input {
+      flex: 1; min-width: 200px; max-width: 300px;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; padding: .4rem .85rem;
+      color: var(--text); font-family: var(--body); font-size: .8rem;
+      outline: none; transition: border-color .2s;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--accent); }
+
+    .catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .85rem; }
+    .mat-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r); overflow: hidden;
+      transition: border-color .2s, transform .15s; cursor: pointer;
+    }
+    .mat-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+    .mat-card.selected { border-color: var(--accent); background: rgba(75,156,245,.06); }
+    .mat-img {
+      height: 110px; background: var(--bg3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.8rem; border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+    .mat-body { padding: .75rem; }
+    .mat-name { font-size: .82rem; font-weight: 500; color: var(--text); margin-bottom: .2rem; }
+    .mat-cat { font-size: .7rem; color: var(--muted); font-family: var(--mono); margin-bottom: .5rem; }
+    .mat-footer { display: flex; align-items: center; justify-content: space-between; }
+    .etat-badge {
+      font-size: .65rem; font-family: var(--mono); font-weight: 600;
+      padding: .15rem .5rem; border-radius: 4px; text-transform: uppercase; letter-spacing: .06em;
+    }
+    .etat-disponible { background: rgba(34,197,94,.15); color: var(--success); }
+    .etat-emprunte   { background: rgba(245,158,11,.15); color: var(--warn); }
+    .etat-maintenance{ background: rgba(239,68,68,.15);  color: var(--danger); }
+    .mat-qty {
+      font-size: .72rem; color: var(--accent); font-family: var(--mono);
+      background: rgba(75,156,245,.1); padding: .1rem .4rem; border-radius: 4px;
+    }
+    .mat-select-overlay {
+      position: absolute; inset: 0; background: rgba(75,156,245,.15);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity .15s;
+    }
+    .mat-card.selected .mat-select-overlay { opacity: 1; }
+    .mat-check { font-size: 1.5rem; }
+
+    /* ── DEMANDE FORM ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: .35rem; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-label { font-family: var(--mono); font-size: .68rem; font-weight: 600; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+    .form-input, .form-select, .form-textarea {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; padding: .55rem .85rem;
+      color: var(--text); font-family: var(--body); font-size: .85rem;
+      outline: none; transition: border-color .2s; width: 100%;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+    .form-input::placeholder, .form-textarea::placeholder { color: var(--muted); }
+    .form-select option { background: var(--bg3); }
+    .form-textarea { resize: vertical; min-height: 80px; }
+
+    /* ── MAP ── */
+    #map { height: 220px; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
+    .map-coords { font-family: var(--mono); font-size: .72rem; color: var(--accent2); margin-top: .4rem; }
+
+    /* ── SELECTED MATERIALS LIST ── */
+    .selected-list { display: flex; flex-direction: column; gap: .4rem; }
+    .sel-item {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .5rem .75rem; background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; font-size: .8rem;
+    }
+    .sel-item-name { flex: 1; color: var(--text); }
+    .sel-qty-ctrl { display: flex; align-items: center; gap: .4rem; }
+    .qty-btn { width: 22px; height: 22px; border-radius: 4px; background: var(--bg2); border: 1px solid var(--border); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: .85rem; transition: border-color .15s; }
+    .qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .qty-val { font-family: var(--mono); font-size: .82rem; min-width: 20px; text-align: center; color: var(--text); }
+    .sel-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: .9rem; padding: .2rem; border-radius: 4px; transition: color .15s; }
+    .sel-remove:hover { color: var(--danger); }
+    .empty-sel { color: var(--muted); font-size: .8rem; text-align: center; padding: 1rem; border: 1px dashed var(--border); border-radius: 8px; }
+
+    /* ── HISTORIQUE / TABLE ── */
+    .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-family: var(--mono); font-size: .66rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: .75rem 1rem; text-align: left; border-bottom: 1px solid var(--border); background: var(--bg3); }
+    td { font-size: .8rem; padding: .7rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .statut-badge {
+      font-size: .65rem; font-family: var(--mono); font-weight: 600;
+      padding: .2rem .6rem; border-radius: 5px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap;
+    }
+    .st-en_attente  { background: rgba(245,158,11,.15); color: var(--warn); }
+    .st-approuvee   { background: rgba(34,197,94,.15);  color: var(--success); }
+    .st-refusee     { background: rgba(239,68,68,.15);  color: var(--danger); }
+    .st-en_cours    { background: rgba(75,156,245,.15); color: var(--accent); }
+    .st-restituee   { background: rgba(99,120,171,.15); color: var(--muted); }
+    .st-en_retard   { background: rgba(239,68,68,.2);   color: var(--danger); }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.65);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--bg2); border: 1px solid var(--border2);
+      border-radius: 14px; width: 90%; max-width: 680px;
+      max-height: 90vh; overflow-y: auto; padding: 1.75rem;
+      transform: translateY(12px); transition: transform .2s;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal::-webkit-scrollbar { width: 4px; }
+    .modal::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .modal-title { font-family: var(--mono); font-size: 1rem; font-weight: 600; color: var(--accent); }
+    .modal-close { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; padding: .25rem .5rem; font-size: .8rem; transition: all .15s; }
+    .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+    .modal-footer { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+    /* ── TOAST ── */
+    .toast-wrap { position: fixed; bottom: 1.5rem; right: 1.5rem; display: flex; flex-direction: column; gap: .5rem; z-index: 2000; }
+    .toast {
+      background: var(--bg2); border: 1px solid var(--border2);
+      border-radius: 10px; padding: .75rem 1rem;
+      display: flex; align-items: center; gap: .6rem;
+      font-size: .8rem; min-width: 260px;
+      animation: toastIn .25s ease;
+    }
+    @keyframes toastIn { from { opacity:0; transform:translateY(8px); } }
+    .toast.success { border-color: rgba(34,197,94,.4); }
+    .toast.error   { border-color: rgba(239,68,68,.4); }
+
+    /* ── SUIVI TIMELINE ── */
+    .timeline { display: flex; flex-direction: column; gap: 0; }
+    .tl-item { display: flex; gap: 1rem; padding-bottom: 1.25rem; position: relative; }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-left { display: flex; flex-direction: column; align-items: center; }
+    .tl-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg2); flex-shrink: 0; margin-top: 3px; }
+    .tl-dot.done { background: var(--accent); }
+    .tl-dot.pending { border-color: var(--muted); }
+    .tl-line { flex: 1; width: 2px; background: var(--border); margin: 4px 0; }
+    .tl-content { flex: 1; }
+    .tl-label { font-size: .82rem; font-weight: 500; color: var(--text); }
+    .tl-date { font-size: .7rem; color: var(--muted); font-family: var(--mono); }
+    .tl-note { font-size: .75rem; color: var(--muted); margin-top: .2rem; }
+
+    /* TABS */
+    .tabs { display: flex; gap: .2rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+    .tab { padding: .55rem 1rem; font-size: .8rem; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .body { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+      .main { padding: 1rem; }
+    }
+
+    /* PAGE VISIBILITY */
+    .page { display: none; }
+    .page.active { display: flex; flex-direction: column; gap: 1.25rem; }
+
+    /* Progress bar */
+    .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 2px; transition: width .4s ease; }
+
+    /* Info box */
+    .info-box { background: rgba(75,156,245,.07); border: 1px solid rgba(75,156,245,.2); border-radius: 8px; padding: .75rem 1rem; font-size: .78rem; color: var(--text); display: flex; gap: .5rem; align-items: flex-start; }
+    .info-box-icon { color: var(--accent); font-size: 1rem; flex-shrink: 0; margin-top: .05rem; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <span class="logo">SyG<span>MAT</span></span>
+    <div class="topbar-div"></div>
+    <span class="topbar-title">Espace Étudiant</span>
+    <div class="topbar-right">
+      <div class="notif-btn" title="Notifications" onclick="showToast('2 nouvelles notifications', 'info')">
+        🔔<div class="notif-dot"></div>
+      </div>
+      <div class="user-chip" id="user-chip">
+        <div class="av" id="user-av">ET</div>
+        <span id="user-name-chip">Étudiant</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <span class="sidebar-section">Navigation</span>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <span class="nav-icon">🏠</span> Tableau de bord
+      </div>
+      <div class="nav-item" onclick="showPage('catalogue')">
+        <span class="nav-icon">📦</span> Catalogue
+      </div>
+      <div class="nav-item" onclick="showPage('demande')">
+        <span class="nav-icon">📋</span> Nouvelle demande
+      </div>
+      <div class="nav-item" onclick="showPage('historique')">
+        <span class="nav-icon">📊</span> Mes demandes
+        <span class="nav-badge" id="badge-attente">1</span>
+      </div>
+      <div class="nav-item" onclick="showPage('suivi')">
+        <span class="nav-icon">📍</span> Suivi en temps réel
+      </div>
+
+      <span class="sidebar-section">Assistance</span>
+      <div class="nav-item" onclick="window.location.href='/api/v1/chatbot/'">
+        <span class="nav-icon">📡</span> Assistant IA
+      </div>
+      <div class="nav-item">
+        <span class="nav-icon">❓</span> Aide
+      </div>
+
+      <div class="sidebar-footer">
+        <strong style="color:var(--text)">SyGMAT v1.0</strong><br>
+        UFR Sciences de l'Ingénieur<br><br>
+        <a href="/">← Retour accueil</a>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main" id="main-content">
+
+      <!-- ══════════════════════════════════════════
+           PAGE : DASHBOARD
+      ══════════════════════════════════════════ -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <div class="page-title" id="welcome-title">👋 Bonjour, Étudiant</div>
+            <div class="page-subtitle">Bienvenue dans votre espace de gestion de matériel topographique</div>
+          </div>
+          <button class="btn btn-primary" onclick="showPage('demande')">+ Nouvelle demande</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Demandes totales</div>
+            <div class="stat-value accent" id="stat-total">4</div>
+            <div class="stat-hint">Depuis votre inscription</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">En cours</div>
+            <div class="stat-value success" id="stat-cours">1</div>
+            <div class="stat-hint">Matériel actuellement sorti</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">En attente</div>
+            <div class="stat-value warn" id="stat-attente">1</div>
+            <div class="stat-hint">Validation technicien</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Restituées</div>
+            <div class="stat-value" style="color:var(--muted)" id="stat-rest">2</div>
+            <div class="stat-hint">Emprunts terminés</div>
+          </div>
+        </div>
+
+        <!-- Demande en cours -->
+        <div>
+          <div class="section-header">
+            <div class="section-title">Demande active</div>
+          </div>
+          <div class="table-wrap" style="padding:1rem 1.25rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
+              <div>
+                <div style="font-size:.85rem;font-weight:500;color:var(--text)">Demande #003 — TP Topographie L3</div>
+                <div style="font-size:.72rem;color:var(--muted);font-family:var(--mono);margin-top:.15rem">Station totale Leica TS09 · du 03/05 au 07/05/2026</div>
+              </div>
+              <span class="statut-badge st-en_cours">En cours</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem">
+              <div style="font-size:.72rem;color:var(--muted)">Progression</div>
+              <div style="flex:1;"><div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div></div>
+              <div style="font-size:.7rem;font-family:var(--mono);color:var(--accent)">J+3 restants</div>
+            </div>
+            <div style="font-size:.72rem;color:var(--muted)">Retour prévu le 07/05/2026 · Lieu : Terrain universitaire nord</div>
+          </div>
+        </div>
+
+        <!-- Accès rapide catalogue -->
+        <div>
+          <div class="section-header">
+            <div class="section-title">Matériel populaire</div>
+            <button class="btn btn-ghost" style="font-size:.75rem;padding:.35rem .75rem" onclick="showPage('catalogue')">Voir tout →</button>
+          </div>
+          <div class="catalogue-grid" id="dashboard-catalogue"></div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════
+           PAGE : CATALOGUE
+      ══════════════════════════════════════════ -->
+      <div class="page" id="page-catalogue">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📦 Catalogue matériel</div>
+            <div class="page-subtitle">Sélectionnez les équipements à emprunter</div>
+          </div>
+          <button class="btn btn-primary" onclick="openDemande()" id="btn-open-demande" style="display:none">
+            📋 Créer demande (<span id="sel-count">0</span>)
+          </button>
+        </div>
+
+        <div class="filters">
+          <input class="search-input" type="text" id="search-input" placeholder="🔍 Rechercher un matériel…" oninput="filterCatalogue()">
+          <button class="filter-chip active" onclick="setFilter(this,'all')">Tous</button>
+          <button class="filter-chip" onclick="setFilter(this,'station')">Station totale</button>
+          <button class="filter-chip" onclick="setFilter(this,'gnss')">GNSS</button>
+          <button class="filter-chip" onclick="setFilter(this,'niveau')">Niveau</button>
+          <button class="filter-chip" onclick="setFilter(this,'telemetreq')">Télémètre</button>
+          <button class="filter-chip" onclick="setFilter(this,'disponible')">✅ Disponibles</button>
+        </div>
+
+        <div class="catalogue-grid" id="catalogue-grid"></div>
+      </div>
+
+      <!-- ══════════════════════════════════════════
+           PAGE : NOUVELLE DEMANDE
+      ══════════════════════════════════════════ -->
+      <div class="page" id="page-demande">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📋 Nouvelle demande d'emprunt</div>
+            <div class="page-subtitle">Remplissez le formulaire et indiquez la localisation GPS</div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <span class="info-box-icon">ℹ️</span>
+          Les demandes sont traitées sous 24h ouvrées. Vous recevrez une notification dès validation.
+        </div>
+
+        <!-- Matériaux sélectionnés -->
+        <div>
+          <div class="section-header">
+            <div class="section-title">Matériels sélectionnés</div>
+            <button class="btn btn-ghost" style="font-size:.72rem;padding:.3rem .65rem" onclick="showPage('catalogue')">+ Ajouter depuis catalogue</button>
+          </div>
+          <div class="selected-list" id="selected-list">
+            <div class="empty-sel" id="empty-sel-msg">Aucun matériel sélectionné — <a href="#" style="color:var(--accent)" onclick="showPage('catalogue');return false">parcourir le catalogue</a></div>
+          </div>
+        </div>
+
+        <!-- Formulaire -->
+        <div>
+          <div class="section-header"><div class="section-title">Informations de la demande</div></div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Date de début *</label>
+              <input class="form-input" type="date" id="f-debut" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date de fin *</label>
+              <input class="form-input" type="date" id="f-fin" required>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Motif / Projet *</label>
+              <input class="form-input" type="text" id="f-motif" placeholder="ex: TP Topographie L3, Mémoire de fin d'études…">
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Observations (optionnel)</label>
+              <textarea class="form-textarea" id="f-obs" placeholder="Informations complémentaires pour le technicien…"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Localisation GPS -->
+        <div>
+          <div class="section-header"><div class="section-title">📍 Localisation d'utilisation</div></div>
+          <div class="form-group" style="margin-bottom:.75rem">
+            <label class="form-label">Nom du lieu</label>
+            <input class="form-input" type="text" id="f-lieu" placeholder="ex: Terrain universitaire nord, Site de TP…">
+          </div>
+          <div id="map"></div>
+          <div class="map-coords" id="map-coords">Cliquez sur la carte pour définir la localisation GPS</div>
+        </div>
+
+        <div style="display:flex;gap:.75rem;justify-content:flex-end">
+          <button class="btn btn-ghost" onclick="resetForm()">Annuler</button>
+          <button class="btn btn-primary" onclick="submitDemande()">📤 Soumettre la demande</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════
+           PAGE : HISTORIQUE
+      ══════════════════════════════════════════ -->
+      <div class="page" id="page-historique">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📊 Mes demandes</div>
+            <div class="page-subtitle">Historique complet de vos emprunts</div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <div class="tab active" onclick="filterDemandes('all',this)">Toutes</div>
+          <div class="tab" onclick="filterDemandes('en_cours',this)">En cours</div>
+          <div class="tab" onclick="filterDemandes('en_attente',this)">En attente</div>
+          <div class="tab" onclick="filterDemandes('restituee',this)">Restituées</div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="historique-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Matériel(s)</th>
+                <th>Dates</th>
+                <th>Lieu</th>
+                <th>Statut</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="historique-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════
+           PAGE : SUIVI
+      ══════════════════════════════════════════ -->
+      <div class="page" id="page-suivi">
+        <div class="page-header">
+          <div>
+            <div class="page-title">📍 Suivi en temps réel</div>
+            <div class="page-subtitle">Statut détaillé de votre demande active</div>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="padding:1.25rem">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.25rem">
+            <div>
+              <div style="font-size:.95rem;font-weight:600;color:var(--text)">Demande #003 — TP Topographie L3</div>
+              <div style="font-size:.75rem;color:var(--muted);font-family:var(--mono);margin-top:.2rem">Station totale Leica TS09 · Récepteur GNSS Trimble R4</div>
+            </div>
+            <span class="statut-badge st-en_cours">En cours</span>
+          </div>
+
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-left">
+                <div class="tl-dot done"></div>
+                <div class="tl-line"></div>
+              </div>
+              <div class="tl-content">
+                <div class="tl-label">✅ Demande soumise</div>
+                <div class="tl-date">01/05/2026 à 09:14</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-left">
+                <div class="tl-dot done"></div>
+                <div class="tl-line"></div>
+              </div>
+              <div class="tl-content">
+                <div class="tl-label">✅ Validée par le technicien</div>
+                <div class="tl-date">02/05/2026 à 10:32</div>
+                <div class="tl-note">Validée par M. Diallo — "Matériel réservé, RDV labo à 8h"</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-left">
+                <div class="tl-dot done"></div>
+                <div class="tl-line"></div>
+              </div>
+              <div class="tl-content">
+                <div class="tl-label">✅ Matériel récupéré</div>
+                <div class="tl-date">03/05/2026 à 08:05</div>
+                <div class="tl-note">Sortie confirmée — Emprunt en cours</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-left">
+                <div class="tl-dot pending"></div>
+                <div class="tl-line"></div>
+              </div>
+              <div class="tl-content">
+                <div class="tl-label" style="color:var(--muted)">⏳ Restitution prévue</div>
+                <div class="tl-date">07/05/2026</div>
+                <div class="tl-note">Délai restant : 4 jours</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-left">
+                <div class="tl-dot pending"></div>
+              </div>
+              <div class="tl-content">
+                <div class="tl-label" style="color:var(--muted)">⏸️ Demande clôturée</div>
+                <div class="tl-date">À venir</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;gap:.5rem;justify-content:flex-end">
+            <button class="btn btn-ghost" style="font-size:.78rem" onclick="showToast('Signalement envoyé au technicien','success')">🚨 Signaler un problème</button>
+            <button class="btn btn-primary" style="font-size:.78rem" onclick="openRestitution()">🔄 Restituer le matériel</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- MODAL RESTITUTION -->
+<div class="modal-overlay" id="modal-restitution">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔄 Restitution du matériel</div>
+      <button class="modal-close" onclick="closeModal('modal-restitution')">✕ Fermer</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label class="form-label">État du matériel *</label>
+        <select class="form-select" id="r-etat">
+          <option value="bon">✅ Bon état</option>
+          <option value="abime">⚠️ Abîmé</option>
+          <option value="perdu">❌ Perdu</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Observations</label>
+        <textarea class="form-textarea" id="r-obs" placeholder="Décrivez l'état du matériel, problèmes constatés…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-restitution')">Annuler</button>
+      <button class="btn btn-primary" onclick="confirmRestitution()">Confirmer la restitution</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DÉTAIL DEMANDE -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-detail-title">Détail demande</div>
+      <button class="modal-close" onclick="closeModal('modal-detail')">✕ Fermer</button>
+    </div>
+    <div id="modal-detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-detail')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ──────────────────────────────────────────────────────────
+// DONNÉES MOCK
+// ──────────────────────────────────────────────────────────
+
+const USERNAME = localStorage.getItem('sygmat_user') || 'Étudiant Diallo';
+document.getElementById('user-name-chip').textContent = USERNAME.split(' ')[0];
+document.getElementById('welcome-title').textContent = `👋 Bonjour, ${USERNAME.split(' ')[0]}`;
+document.getElementById('user-av').textContent = USERNAME.slice(0,2).toUpperCase();
+
+const MATERIELS = [
+  { id:1, nom:'Station totale Leica TS09',  cat:'station', emoji:'📐', etat:'disponible', desc:'Précision angulaire 3″, mesure de distance intégrée' },
+  { id:2, nom:'Récepteur GNSS Trimble R4',  cat:'gnss',    emoji:'🛰️', etat:'disponible', desc:'RTK multi-constellation, précision 1cm' },
+  { id:3, nom:'Niveau Leica NA720',          cat:'niveau',  emoji:'📏', etat:'disponible', desc:'Nivellement géométrique, lunette 20×' },
+  { id:4, nom:'Station totale Topcon ES-65', cat:'station', emoji:'🔭', etat:'emprunte',   desc:'Précision 5″, mémoire 10 000 points' },
+  { id:5, nom:'Télémètre Leica Disto D5',    cat:'telemetreq',emoji:'📡',etat:'disponible',desc:'Portée 200m, précision ±1mm' },
+  { id:6, nom:'Récepteur GNSS Leica GS18',   cat:'gnss',    emoji:'📡', etat:'disponible', desc:'Tilt compensation, sans canne verticale' },
+  { id:7, nom:'Niveau Zeiss Ni007',           cat:'niveau',  emoji:'🔬', etat:'maintenance',desc:'En révision — disponible le 10/05' },
+  { id:8, nom:'Station totale Sokkia CX-55', cat:'station', emoji:'⚙️', etat:'disponible', desc:'Motorisée, visée automatique' },
+];
+
+const DEMANDES = [
+  { id:'001', materiels:'Niveau Leica NA720', dates:'15/04 – 17/04/2026', lieu:'Chantier sud campus', statut:'restituee' },
+  { id:'002', materiels:'Récepteur GNSS Leica GS18', dates:'20/04 – 22/04/2026', lieu:'Terrain marécageux nord', statut:'restituee' },
+  { id:'003', materiels:'Station totale Leica TS09, Récepteur GNSS Trimble R4', dates:'03/05 – 07/05/2026', lieu:'Terrain universitaire nord', statut:'en_cours' },
+  { id:'004', materiels:'Télémètre Leica Disto D5', dates:'10/05 – 12/05/2026', lieu:'Zone urbanisée est', statut:'en_attente' },
+];
+
+// ──────────────────────────────────────────────────────────
+// NAVIGATION
+// ──────────────────────────────────────────────────────────
+
+let currentPage = 'dashboard';
+let mapInitialized = false;
+let leafletMap = null;
+let marker = null;
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes(name)) {
+      n.classList.add('active');
+    }
+  });
+
+  currentPage = name;
+
+  if (name === 'catalogue' || name === 'dashboard') renderCatalogue(name);
+  if (name === 'historique') renderHistorique('all');
+  if (name === 'demande') {
+    renderSelectedList();
+    setTimeout(initMap, 100);
+  }
+}
+
+// ──────────────────────────────────────────────────────────
+// CATALOGUE
+// ──────────────────────────────────────────────────────────
+
+let selectedItems = {};
+let activeFilter = 'all';
+
+function renderCatalogue(target) {
+  const gridId = target === 'dashboard' ? 'dashboard-catalogue' : 'catalogue-grid';
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+
+  const search = document.getElementById('search-input') ? document.getElementById('search-input').value.toLowerCase() : '';
+  let items = target === 'dashboard' ? MATERIELS.filter(m => m.etat === 'disponible').slice(0,4) : MATERIELS;
+
+  if (activeFilter !== 'all' && target !== 'dashboard') {
+    if (activeFilter === 'disponible') items = items.filter(m => m.etat === 'disponible');
+    else items = items.filter(m => m.cat === activeFilter);
+  }
+  if (search) items = items.filter(m => m.nom.toLowerCase().includes(search) || m.cat.toLowerCase().includes(search));
+
+  grid.innerHTML = items.map(m => `
+    <div class="mat-card ${selectedItems[m.id] ? 'selected' : ''}"
+         onclick="${m.etat === 'disponible' ? 'toggleSelect('+m.id+')' : 'showToast(\'Matériel indisponible\',\'error\')'}">
+      <div class="mat-img">
+        ${m.emoji}
+        <div class="mat-select-overlay"><span class="mat-check">✅</span></div>
+      </div>
+      <div class="mat-body">
+        <div class="mat-name">${m.nom}</div>
+        <div class="mat-cat">${m.cat.toUpperCase()}</div>
+        <div class="mat-footer">
+          <span class="etat-badge etat-${m.etat}">${m.etat}</span>
+          ${selectedItems[m.id] ? `<span class="mat-qty">×${selectedItems[m.id].qty}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleSelect(id) {
+  const mat = MATERIELS.find(m => m.id === id);
+  if (!mat || mat.etat !== 'disponible') return;
+  if (selectedItems[id]) delete selectedItems[id];
+  else selectedItems[id] = { ...mat, qty: 1 };
+  updateSelCount();
+  renderCatalogue(currentPage);
+}
+
+function updateSelCount() {
+  const count = Object.keys(selectedItems).length;
+  document.getElementById('sel-count').textContent = count;
+  document.getElementById('btn-open-demande').style.display = count > 0 ? 'inline-flex' : 'none';
+}
+
+function setFilter(el, f) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  activeFilter = f;
+  renderCatalogue('catalogue');
+}
+
+function filterCatalogue() { renderCatalogue('catalogue'); }
+
+function openDemande() { showPage('demande'); }
+
+// ──────────────────────────────────────────────────────────
+// FORMULAIRE DEMANDE
+// ──────────────────────────────────────────────────────────
+
+function renderSelectedList() {
+  const list = document.getElementById('selected-list');
+  const emptyMsg = document.getElementById('empty-sel-msg');
+  const items = Object.values(selectedItems);
+  if (items.length === 0) {
+    list.innerHTML = '<div class="empty-sel" id="empty-sel-msg">Aucun matériel sélectionné — <a href="#" style="color:var(--accent)" onclick="showPage(\'catalogue\');return false">parcourir le catalogue</a></div>';
+    return;
+  }
+  list.innerHTML = items.map(m => `
+    <div class="sel-item">
+      <span style="font-size:1.2rem">${m.emoji}</span>
+      <span class="sel-item-name">${m.nom}</span>
+      <div class="sel-qty-ctrl">
+        <button class="qty-btn" onclick="changeQty(${m.id},-1)">−</button>
+        <span class="qty-val">${m.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${m.id},1)">+</button>
+      </div>
+      <button class="sel-remove" onclick="removeSelected(${m.id})" title="Retirer">✕</button>
+    </div>
+  `).join('');
+}
+
+function changeQty(id, delta) {
+  if (!selectedItems[id]) return;
+  selectedItems[id].qty = Math.max(1, selectedItems[id].qty + delta);
+  renderSelectedList();
+}
+
+function removeSelected(id) {
+  delete selectedItems[id];
+  updateSelCount();
+  renderSelectedList();
+}
+
+function resetForm() {
+  selectedItems = {};
+  updateSelCount();
+  document.getElementById('f-debut').value = '';
+  document.getElementById('f-fin').value = '';
+  document.getElementById('f-motif').value = '';
+  document.getElementById('f-obs').value = '';
+  document.getElementById('f-lieu').value = '';
+  document.getElementById('map-coords').textContent = 'Cliquez sur la carte pour définir la localisation GPS';
+  if (marker && leafletMap) { leafletMap.removeLayer(marker); marker = null; }
+  showPage('catalogue');
+}
+
+function submitDemande() {
+  const debut = document.getElementById('f-debut').value;
+  const fin = document.getElementById('f-fin').value;
+  const motif = document.getElementById('f-motif').value.trim();
+  const items = Object.values(selectedItems);
+
+  if (items.length === 0) { showToast('Sélectionnez au moins un matériel', 'error'); return; }
+  if (!debut || !fin)     { showToast('Renseignez les dates de début et fin', 'error'); return; }
+  if (debut > fin)        { showToast('La date de fin doit être après le début', 'error'); return; }
+  if (!motif)             { showToast('Renseignez le motif de la demande', 'error'); return; }
+
+  // Simulation soumission
+  const newId = String(DEMANDES.length + 1).padStart(3,'0');
+  DEMANDES.push({
+    id: newId,
+    materiels: items.map(m=>m.nom).join(', '),
+    dates: `${debut} – ${fin}`,
+    lieu: document.getElementById('f-lieu').value || 'Non spécifié',
+    statut: 'en_attente',
+  });
+
+  document.getElementById('stat-total').textContent = parseInt(document.getElementById('stat-total').textContent) + 1;
+  document.getElementById('stat-attente').textContent = parseInt(document.getElementById('stat-attente').textContent) + 1;
+  document.getElementById('badge-attente').textContent = parseInt(document.getElementById('badge-attente').textContent) + 1;
+
+  showToast('✅ Demande #' + newId + ' soumise avec succès !', 'success');
+  selectedItems = {};
+  updateSelCount();
+  showPage('historique');
+}
+
+// ──────────────────────────────────────────────────────────
+// CARTE LEAFLET
+// ──────────────────────────────────────────────────────────
+
+function initMap() {
+  if (mapInitialized) return;
+  mapInitialized = true;
+  leafletMap = L.map('map').setView([14.1, -16.0], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap',
+    maxZoom: 19,
+  }).addTo(leafletMap);
+
+  leafletMap.on('click', function(e) {
+    const { lat, lng } = e.latlng;
+    if (marker) leafletMap.removeLayer(marker);
+    marker = L.marker([lat, lng]).addTo(leafletMap);
+    document.getElementById('map-coords').textContent =
+      `📍 Coordonnées : lat ${lat.toFixed(6)}, lng ${lng.toFixed(6)}`;
+  });
+
+  setTimeout(() => leafletMap.invalidateSize(), 150);
+}
+
+// ──────────────────────────────────────────────────────────
+// HISTORIQUE
+// ──────────────────────────────────────────────────────────
+
+function renderHistorique(filter) {
+  const tbody = document.getElementById('historique-body');
+  let items = filter === 'all' ? DEMANDES : DEMANDES.filter(d => d.statut === filter);
+  tbody.innerHTML = items.map(d => `
+    <tr>
+      <td><span style="font-family:var(--mono);color:var(--accent)">#${d.id}</span></td>
+      <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.materiels}</td>
+      <td style="font-family:var(--mono);font-size:.75rem;white-space:nowrap">${d.dates}</td>
+      <td style="color:var(--muted);font-size:.76rem">${d.lieu}</td>
+      <td><span class="statut-badge st-${d.statut}">${statutLabel(d.statut)}</span></td>
+      <td>
+        <div style="display:flex;gap:.4rem">
+          <button class="btn btn-ghost" style="font-size:.7rem;padding:.25rem .55rem" onclick="showDetail('${d.id}')">Détail</button>
+          ${d.statut==='en_cours' ? '<button class="btn btn-primary" style="font-size:.7rem;padding:.25rem .55rem" onclick="openRestitution()">Restituer</button>' : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterDemandes(f, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderHistorique(f);
+}
+
+function statutLabel(s) {
+  return { en_attente:'En attente', approuvee:'Approuvée', refusee:'Refusée', en_cours:'En cours', restituee:'Restituée', en_retard:'En retard' }[s] || s;
+}
+
+function showDetail(id) {
+  const d = DEMANDES.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('modal-detail-title').textContent = `Demande #${d.id}`;
+  document.getElementById('modal-detail-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:.75rem">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div><div class="form-label" style="margin-bottom:.3rem">Statut</div><span class="statut-badge st-${d.statut}">${statutLabel(d.statut)}</span></div>
+        <div><div class="form-label" style="margin-bottom:.3rem">Dates</div><span style="font-family:var(--mono);font-size:.8rem">${d.dates}</span></div>
+        <div class="form-group" style="grid-column:1/-1"><div class="form-label" style="margin-bottom:.3rem">Matériels</div><div style="font-size:.82rem;color:var(--text)">${d.materiels}</div></div>
+        <div class="form-group" style="grid-column:1/-1"><div class="form-label" style="margin-bottom:.3rem">Lieu d'utilisation</div><div style="font-size:.82rem;color:var(--text)">${d.lieu}</div></div>
+      </div>
+    </div>
+  `;
+  openModal('modal-detail');
+}
+
+// ──────────────────────────────────────────────────────────
+// MODALS
+// ──────────────────────────────────────────────────────────
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openRestitution() { openModal('modal-restitution'); }
+function confirmRestitution() {
+  closeModal('modal-restitution');
+  showToast('🔄 Restitution enregistrée avec succès', 'success');
+  // Mettre à jour le statut
+  const d = DEMANDES.find(x => x.statut === 'en_cours');
+  if (d) { d.statut = 'restituee'; }
+  document.getElementById('stat-cours').textContent = '0';
+  document.getElementById('stat-rest').textContent = parseInt(document.getElementById('stat-rest').textContent) + 1;
+  showPage('historique');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', function(e) {
+    if (e.target === this) closeModal(this.id);
+  });
+});
+
+// ──────────────────────────────────────────────────────────
+// TOASTS
+// ──────────────────────────────────────────────────────────
+
+function showToast(msg, type='info') {
+  const wrap = document.getElementById('toast-wrap');
+  const icons = { success:'✅', error:'❌', info:'ℹ️', warn:'⚠️' };
+  const el = document.createElement('div');
+  el.className = `toast ${type==='success'?'success':type==='error'?'error':''}`;
+  el.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ──────────────────────────────────────────────────────────
+// INIT
+// ──────────────────────────────────────────────────────────
+
+// Pré-remplir dates
+const today = new Date().toISOString().split('T')[0];
+const nextWeek = new Date(Date.now() + 7*86400000).toISOString().split('T')[0];
+document.getElementById('f-debut').value = today;
+document.getElementById('f-fin').value = nextWeek;
+
+renderCatalogue('dashboard');
+</script>
+</body>
+</html>

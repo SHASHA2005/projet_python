@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SyGMAT — Catalogue matériel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #0e1117; --bg2: #161b27; --bg3: #1e2535; --panel: #242d3e;
+      --border:  rgba(99,120,171,.2); --border2: rgba(99,120,171,.4);
+      --text:    #c8d4e8; --muted: #6878a6;
+      --accent:  #4b9cf5; --accent2: #2dd4bf;
+      --warn:    #f59e0b; --danger: #ef4444; --success: #22c55e;
+      --mono:    'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+      --r:       8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 1.5rem; height: 56px; gap: 1rem;
+    }
+    .topbar-logo { font-family: var(--mono); font-size: .88rem; font-weight: 600; color: var(--accent); letter-spacing: .08em; text-decoration: none; }
+    .topbar-logo span { color: var(--accent2); }
+    .topbar-sep { width: 1px; height: 18px; background: var(--border2); }
+    .topbar-nav { display: flex; gap: 1.5rem; }
+    .topbar-nav a { font-size: .82rem; color: var(--muted); text-decoration: none; transition: color .15s; }
+    .topbar-nav a:hover, .topbar-nav a.active { color: var(--text); }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: .75rem; }
+    .avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,var(--accent),var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 700; color: #fff; }
+    .topbar-user { display: flex; align-items: center; gap: .5rem; font-size: .78rem; color: var(--muted); }
+    .btn-sm { padding: .3rem .75rem; border-radius: 4px; font-size: .75rem; font-weight: 600; border: none; cursor: pointer; font-family: var(--sans); }
+    .btn-danger { background: rgba(239,68,68,.12); color: var(--danger); border: 1px solid rgba(239,68,68,.25); }
+
+    /* ── HERO BAND ── */
+    .hero-band {
+      background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 2.5rem;
+    }
+    .hero-band h1 { font-size: 1.4rem; font-weight: 600; margin-bottom: .3rem; }
+    .hero-band p { font-size: .85rem; color: var(--muted); }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      padding: 1rem 2.5rem;
+      display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 220px; max-width: 400px; }
+    .search-wrap input {
+      width: 100%; padding: .5rem .75rem .5rem 2.2rem;
+      background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r);
+      color: var(--text); font-family: var(--sans); font-size: .85rem; outline: none;
+      transition: border-color .2s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-wrap .icon { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); font-size: .85rem; pointer-events: none; }
+    .filter-chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+    .chip {
+      padding: .3rem .8rem; border-radius: 20px; font-size: .75rem; font-weight: 600;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      cursor: pointer; font-family: var(--sans); transition: all .15s;
+    }
+    .chip.active, .chip:hover { background: rgba(75,156,245,.12); border-color: rgba(75,156,245,.4); color: var(--accent); }
+    .toolbar-right { margin-left: auto; font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+
+    /* ── GRID ── */
+    .catalogue {
+      padding: 1.75rem 2.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* ── CARTE MATÉRIEL ── */
+    .mat-card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+      transition: border-color .2s, transform .2s;
+    }
+    .mat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+
+    .mat-img {
+      height: 140px; background: var(--bg3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3.5rem; position: relative; overflow: hidden;
+    }
+    .mat-img img { width: 100%; height: 100%; object-fit: cover; }
+
+    .mat-badge {
+      position: absolute; top: .6rem; right: .6rem;
+      padding: .2rem .55rem; border-radius: 4px;
+      font-family: var(--mono); font-size: .65rem; font-weight: 600;
+    }
+    .badge-dispo { background: rgba(34,197,94,.15); color: var(--success); }
+    .badge-emprunte { background: rgba(245,158,11,.15); color: var(--warn); }
+    .badge-maint { background: rgba(239,68,68,.15); color: var(--danger); }
+
+    .mat-body { padding: 1rem; flex: 1; display: flex; flex-direction: column; gap: .5rem; }
+    .mat-cat { font-family: var(--mono); font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .mat-name { font-size: .95rem; font-weight: 600; color: var(--text); line-height: 1.3; }
+    .mat-serie { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+    .mat-desc { font-size: .78rem; color: var(--muted); line-height: 1.5; flex: 1; }
+
+    .mat-footer { padding: .75rem 1rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: .5rem; }
+    .btn-emprunter {
+      flex: 1; padding: .5rem; border: none; border-radius: 6px;
+      background: var(--accent); color: #fff;
+      font-family: var(--sans); font-size: .82rem; font-weight: 600; cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-emprunter:hover:not(:disabled) { background: #3b8de0; }
+    .btn-emprunter:disabled { background: var(--bg3); color: var(--muted); cursor: not-allowed; }
+    .btn-detail {
+      width: 34px; height: 34px; border-radius: 6px; background: transparent;
+      border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+      font-size: .85rem; transition: all .15s; display: flex; align-items: center; justify-content: center;
+    }
+    .btn-detail:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    /* ── EMPTY ── */
+    .empty { grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty .icon { font-size: 3rem; margin-bottom: 1rem; display: block; opacity: .4; }
+
+    /* ── MES DEMANDES ── */
+    #section-demandes { display: none; padding: 1.75rem 2.5rem; }
+    .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    thead { background: var(--bg3); }
+    th { padding: .65rem 1rem; text-align: left; font-family: var(--mono); font-size: .63rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    td { padding: .65rem 1rem; border-top: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: rgba(99,120,171,.04); }
+    .td-muted { color: var(--muted); font-size: .78rem; }
+    .badge { display: inline-flex; align-items: center; gap: .3rem; padding: .18rem .5rem; border-radius: 4px; font-family: var(--mono); font-size: .66rem; font-weight: 600; }
+    .badge::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+    .badge-attente { background:rgba(245,158,11,.12); color:var(--warn); }
+    .badge-approuv { background:rgba(34,197,94,.12); color:var(--success); }
+    .badge-cours   { background:rgba(75,156,245,.12); color:var(--accent); }
+    .badge-refus   { background:rgba(239,68,68,.12); color:var(--danger); }
+    .badge-restitu { background:rgba(99,120,171,.12); color:var(--muted); }
+    .empty-row td { text-align:center; padding:2rem; color:var(--muted); }
+
+    /* ── MODAL DETAIL ── */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:1000; }
+    .modal-overlay.open { display:flex; }
+    .modal { background:var(--bg2); border:1px solid var(--border2); border-radius:12px; padding:2rem; width:460px; max-width:95vw; max-height:90vh; overflow-y:auto; }
+    .modal h3 { font-size:1rem; font-weight:600; margin-bottom:1rem; }
+    .modal-img { width:100%; height:180px; background:var(--bg3); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:4rem; margin-bottom:1rem; overflow:hidden; }
+    .modal-img img { width:100%; height:100%; object-fit:cover; }
+    .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-bottom:1rem; }
+    .info-item .label { font-family:var(--mono); font-size:.65rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:.2rem; }
+    .info-item .val { font-size:.88rem; color:var(--text); }
+    .modal-desc { font-size:.82rem; color:var(--muted); line-height:1.6; margin-bottom:1.25rem; }
+    .modal-footer { display:flex; gap:.75rem; }
+    .btn-cancel { flex:1; padding:.6rem; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--muted); cursor:pointer; font-family:var(--sans); font-size:.85rem; }
+    .btn-confirm { flex:2; padding:.6rem; background:var(--accent); border:none; border-radius:8px; color:#fff; cursor:pointer; font-family:var(--sans); font-size:.85rem; font-weight:600; transition:background .15s; }
+    .btn-confirm:hover { background:#3b8de0; }
+    .btn-confirm:disabled { background:var(--bg3); color:var(--muted); cursor:not-allowed; }
+
+    /* ── TOAST ── */
+    #toast { position:fixed; bottom:1.5rem; right:1.5rem; padding:.75rem 1.25rem; border-radius:var(--r); font-size:.82rem; font-weight:500; z-index:9999; display:none; animation:slideUp .25s ease; }
+    #toast.show { display:block; }
+    #toast.success { background:rgba(34,197,94,.15); border:1px solid rgba(34,197,94,.3); color:var(--success); }
+    #toast.error   { background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.3); color:var(--danger); }
+    @keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1} }
+
+    @media (max-width: 600px) {
+      .catalogue { padding: 1rem; }
+      .toolbar { padding: .75rem 1rem; }
+      .hero-band { padding: 1.25rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <a href="/" class="topbar-logo">SyG<span>MAT</span></a>
+  <div class="topbar-sep"></div>
+  <nav class="topbar-nav">
+    <a href="#" class="active" onclick="switchTab('catalogue')">Catalogue</a>
+    <a href="#" onclick="switchTab('demandes')">Mes demandes</a>
+    <a href="/chatbot/">Assistant IA</a>
+  </nav>
+  <div class="topbar-right">
+    <div class="topbar-user">
+      <div class="avatar" id="user-avatar">?</div>
+      <span id="user-name">—</span>
+    </div>
+    <button class="btn-sm btn-danger" onclick="logout()">Déconnexion</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero-band">
+  <h1>📦 Catalogue du matériel</h1>
+  <p>Consultez les équipements disponibles et soumettez vos demandes d'emprunt.</p>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="search-wrap">
+    <span class="icon">🔍</span>
+    <input type="text" id="search" placeholder="Rechercher un équipement…" oninput="filterCards()">
+  </div>
+  <div class="filter-chips" id="filter-chips">
+    <button class="chip active" data-filter="all" onclick="setFilter(this)">Tout</button>
+    <button class="chip" data-filter="disponible" onclick="setFilter(this)">Disponibles</button>
+    <button class="chip" data-filter="emprunte" onclick="setFilter(this)">Empruntés</button>
+    <button class="chip" data-filter="maintenance" onclick="setFilter(this)">Maintenance</button>
+  </div>
+  <div class="toolbar-right" id="count-label">— équipements</div>
+</div>
+
+<!-- CATALOGUE -->
+<div class="catalogue" id="section-catalogue"></div>
+
+<!-- MES DEMANDES -->
+<div id="section-demandes">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+    <h2 style="font-size:1rem;font-weight:600">Mes demandes d'emprunt</h2>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Matériel(s)</th><th>Début</th><th>Fin</th><th>Emplacement</th><th>Statut</th><th>Commentaire</th></tr>
+      </thead>
+      <tbody id="tbl-mes-demandes">
+        <tr class="empty-row"><td colspan="7">Chargement…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL DETAIL -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <h3 id="detail-nom">—</h3>
+    <div class="modal-img" id="detail-img">📦</div>
+    <div class="info-grid">
+      <div class="info-item"><div class="label">Catégorie</div><div class="val" id="detail-cat">—</div></div>
+      <div class="info-item"><div class="label">Numéro de série</div><div class="val" id="detail-serie" style="font-family:var(--mono);font-size:.78rem">—</div></div>
+      <div class="info-item"><div class="label">État</div><div class="val" id="detail-etat">—</div></div>
+      <div class="info-item"><div class="label">Acquisition</div><div class="val" id="detail-acq">—</div></div>
+    </div>
+    <div class="modal-desc" id="detail-desc">—</div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Fermer</button>
+      <button class="btn-confirm" id="detail-btn-emprunter" onclick="goEmprunter()">📋 Faire une demande</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '/api/v1';
+let ACCESS = localStorage.getItem('sygmat_access') || '';
+let REFRESH = localStorage.getItem('sygmat_refresh') || '';
+let _allCards = [];
+let _filterEtat = 'all';
+let _currentMaterielId = null;
+
+// ── Auth ──
+async function apiFetch(url, opts = {}) {
+  opts.headers = { ...opts.headers, Authorization: `Bearer ${ACCESS}`, 'Content-Type': 'application/json' };
+  let r = await fetch(url, opts);
+  if (r.status === 401) {
+    const ok = await refreshToken();
+    if (!ok) { logout(); return null; }
+    opts.headers.Authorization = `Bearer ${ACCESS}`;
+    r = await fetch(url, opts);
+  }
+  return r;
+}
+async function refreshToken() {
+  const r = await fetch(`${API}/auth/token/refresh/`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({refresh:REFRESH}) });
+  if (!r.ok) return false;
+  const d = await r.json();
+  ACCESS = d.access;
+  localStorage.setItem('sygmat_access', ACCESS);
+  return true;
+}
+function logout() { localStorage.clear(); window.location.href = '/'; }
+
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+// ── Tabs ──
+function switchTab(tab) {
+  document.getElementById('section-catalogue').style.display = tab === 'catalogue' ? '' : 'none';
+  document.getElementById('section-demandes').style.display = tab === 'demandes' ? '' : 'none';
+  document.querySelectorAll('.topbar-nav a').forEach((a, i) => {
+    a.classList.toggle('active', (i === 0 && tab === 'catalogue') || (i === 1 && tab === 'demandes'));
+  });
+  if (tab === 'demandes') loadMesDemandes();
+}
+
+// ── Filtres ──
+function setFilter(btn) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  _filterEtat = btn.dataset.filter;
+  filterCards();
+}
+
+function filterCards() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const filtered = _allCards.filter(m => {
+    const matchEtat = _filterEtat === 'all' || m.etat === _filterEtat;
+    const matchQ = !q || m.nom.toLowerCase().includes(q) || (m.categorie_nom || '').toLowerCase().includes(q) || m.numero_serie.toLowerCase().includes(q);
+    return matchEtat && matchQ;
+  });
+  renderCards(filtered);
+}
+
+// ── Catalogue ──
+const ICONS = { 'Station totale': '📐', 'GNSS': '🛰️', 'Télémètre': '📏', 'Niveau': '📊', default: '🔭' };
+function iconFor(nom) {
+  for (const [k, v] of Object.entries(ICONS)) { if (nom.toLowerCase().includes(k.toLowerCase())) return v; }
+  return ICONS.default;
+}
+
+function etatBadge(etat) {
+  if (etat === 'disponible') return '<span class="mat-badge badge-dispo">Disponible</span>';
+  if (etat === 'emprunte')   return '<span class="mat-badge badge-emprunte">Emprunté</span>';
+  return '<span class="mat-badge badge-maint">Maintenance</span>';
+}
+
+function renderCards(items) {
+  const grid = document.getElementById('section-catalogue');
+  document.getElementById('count-label').textContent = `${items.length} équipement${items.length !== 1 ? 's' : ''}`;
+  if (!items.length) {
+    grid.innerHTML = '<div class="empty"><span class="icon">🔍</span>Aucun équipement trouvé</div>';
+    return;
+  }
+  grid.innerHTML = items.map(m => {
+    const icon = iconFor(m.nom);
+    const imgHtml = m.photo
+      ? `<img src="${m.photo}" alt="${m.nom}" loading="lazy">`
+      : icon;
+    const canBorrow = m.etat === 'disponible';
+    return `<div class="mat-card" data-etat="${m.etat}">
+      <div class="mat-img">${imgHtml}${etatBadge(m.etat)}</div>
+      <div class="mat-body">
+        <div class="mat-cat">${m.categorie_nom || 'Non classé'}</div>
+        <div class="mat-name">${m.nom}</div>
+        <div class="mat-serie">${m.numero_serie}</div>
+        <div class="mat-desc">${(m.description || 'Aucune description disponible.').substring(0, 100)}…</div>
+      </div>
+      <div class="mat-footer">
+        <button class="btn-emprunter" ${canBorrow ? '' : 'disabled'} onclick="openDetail(${m.id})">
+          ${canBorrow ? '📋 Emprunter' : '🚫 Indisponible'}
+        </button>
+        <button class="btn-detail" title="Détails" onclick="openDetail(${m.id})">ℹ</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadCatalogue() {
+  const r = await apiFetch(`${API}/materiels/?page_size=100`);
+  if (!r || !r.ok) { toast('Impossible de charger le catalogue', 'error'); return; }
+  const data = await r.json();
+  _allCards = data.results || data;
+  filterCards();
+}
+
+// ── Detail modal ──
+function openDetail(id) {
+  const m = _allCards.find(x => x.id === id);
+  if (!m) return;
+  _currentMaterielId = id;
+  document.getElementById('detail-nom').textContent = m.nom;
+  const imgEl = document.getElementById('detail-img');
+  imgEl.innerHTML = m.photo ? `<img src="${m.photo}" alt="${m.nom}">` : iconFor(m.nom);
+  document.getElementById('detail-cat').textContent   = m.categorie_nom || '—';
+  document.getElementById('detail-serie').textContent = m.numero_serie;
+  document.getElementById('detail-acq').textContent   = m.date_acquisition ? new Date(m.date_acquisition).toLocaleDateString('fr-FR') : '—';
+  document.getElementById('detail-desc').textContent  = m.description || 'Aucune description.';
+  const btn = document.getElementById('detail-btn-emprunter');
+  btn.disabled = m.etat !== 'disponible';
+  btn.textContent = m.etat === 'disponible' ? '📋 Faire une demande' : `🚫 ${m.etat === 'emprunte' ? 'Déjà emprunté' : 'En maintenance'}`;
+  // badge état
+  const etatMap = { disponible: ['badge-dispo','Disponible'], emprunte: ['badge-emprunte','Emprunté'], maintenance: ['badge-maint','En maintenance'] };
+  const [cls, label] = etatMap[m.etat] || ['', m.etat];
+  document.getElementById('detail-etat').innerHTML = `<span class="mat-badge ${cls}" style="position:static">${label}</span>`;
+  document.getElementById('modal-detail').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-detail').classList.remove('open'); }
+
+function goEmprunter() {
+  if (!_currentMaterielId) return;
+  closeModal();
+  // Redirige vers le formulaire de demande avec l'ID présélectionné
+  window.location.href = `/demande/?materiel=${_currentMaterielId}`;
+}
+
+document.getElementById('modal-detail').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-detail')) closeModal();
+});
+
+// ── Mes demandes ──
+async function loadMesDemandes() {
+  const r = await apiFetch(`${API}/demandes/`);
+  const tbody = document.getElementById('tbl-mes-demandes');
+  if (!r || !r.ok) { tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Erreur de chargement</td></tr>'; return; }
+  const data = await r.json();
+  const items = data.results || data;
+  if (!items.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Vous n\'avez aucune demande pour le moment.</td></tr>'; return; }
+
+  const badgeMap = {
+    en_attente: 'badge-attente', approuvee: 'badge-approuv',
+    en_cours: 'badge-cours', refusee: 'badge-refus',
+    restituee: 'badge-restitu', en_retard: 'badge-attente',
+  };
+  const labelMap = {
+    en_attente:'En attente', approuvee:'Approuvée', en_cours:'En cours',
+    refusee:'Refusée', restituee:'Restituée', en_retard:'En retard',
+  };
+
+  tbody.innerHTML = items.map(d => {
+    const mat = d.lignes.map(l => l.materiel_nom).join(', ') || '—';
+    const loc = d.emplacement?.libelle || '—';
+    const s = d.statut;
+    return `<tr>
+      <td class="td-muted">#${d.id}</td>
+      <td><strong>${mat}</strong></td>
+      <td class="td-muted">${fmtDate(d.date_debut)}</td>
+      <td class="td-muted">${fmtDate(d.date_fin)}</td>
+      <td class="td-muted">${loc}</td>
+      <td><span class="badge ${badgeMap[s] || ''}">${labelMap[s] || s}</span></td>
+      <td class="td-muted">${d.commentaire_validation || '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function fmtDate(d) { return d ? new Date(d).toLocaleDateString('fr-FR') : '—'; }
+
+// ── Init ──
+(function init() {
+  if (!ACCESS) { window.location.href = '/'; return; }
+  const name = localStorage.getItem('sygmat_user') || 'Étudiant';
+  document.getElementById('user-name').textContent = name;
+  document.getElementById('user-avatar').textContent = name.slice(0,2).toUpperCase();
+  loadCatalogue();
+})();
+</script>
+</body>
+</html>

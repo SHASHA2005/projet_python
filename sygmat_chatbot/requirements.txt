@@ -1,0 +1,21 @@
+# ── Backend Django ────────────────────────────────────────────────────────────
+Django>=5.0,<6.0
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.3
+django-cors-headers>=4.3
+Pillow>=10.0
+
+# ── Mode RAG (pip install -r requirements-rag.txt) ────────────────────────────
+# sentence-transformers>=2.7
+# faiss-cpu>=1.8
+# numpy>=1.26
+# pdfplumber>=0.11        # extraction texte PDF
+
+# ── Mode LLM local (pip install -r requirements-ia.txt) ──────────────────────
+# torch>=2.2
+# transformers>=4.40
+# peft>=0.10
+# bitsandbytes>=0.43
+# accelerate>=0.29
+# trl>=0.8                # SFTTrainer
+# datasets>=2.18

@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SyGMAT — Tableau de bord</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #0e1117;
+      --bg2:      #161b27;
+      --bg3:      #1e2535;
+      --panel:    #242d3e;
+      --border:   rgba(99,120,171,.2);
+      --border2:  rgba(99,120,171,.4);
+      --text:     #c8d4e8;
+      --muted:    #6878a6;
+      --accent:   #4b9cf5;
+      --accent2:  #2dd4bf;
+      --warn:     #f59e0b;
+      --danger:   #ef4444;
+      --success:  #22c55e;
+      --mono:     'IBM Plex Mono', monospace;
+      --sans:     'IBM Plex Sans', sans-serif;
+      --r:        8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: var(--sans); background: var(--bg); color: var(--text); }
+
+    /* ── LAYOUT ── */
+    .app { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 56px 1fr; min-height: 100vh; }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      grid-column: 1 / -1;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 1.5rem; gap: 1rem;
+    }
+    .topbar-logo { font-family: var(--mono); font-size: .88rem; font-weight: 600; color: var(--accent); letter-spacing: .08em; text-decoration: none; }
+    .topbar-logo span { color: var(--accent2); }
+    .topbar-sep { width: 1px; height: 18px; background: var(--border2); }
+    .topbar-title { font-size: .82rem; font-weight: 500; }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: .75rem; }
+    .topbar-user { display: flex; align-items: center; gap: .5rem; font-size: .78rem; color: var(--muted); }
+    .avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,var(--accent),var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: .65rem; font-weight: 700; color: #fff; }
+    .btn-sm { padding: .3rem .75rem; border-radius: 4px; font-size: .75rem; font-weight: 600; border: none; cursor: pointer; font-family: var(--sans); }
+    .btn-danger { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.3); }
+    .btn-danger:hover { background: rgba(239,68,68,.25); }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--bg2); border-right: 1px solid var(--border);
+      padding: 1.25rem .75rem; display: flex; flex-direction: column; gap: .25rem;
+    }
+    .nav-section { font-family: var(--mono); font-size: .62rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: .75rem .5rem .3rem; }
+    .nav-item {
+      display: flex; align-items: center; gap: .65rem; padding: .55rem .75rem;
+      border-radius: var(--r); font-size: .82rem; color: var(--text);
+      text-decoration: none; cursor: pointer; border: none; background: transparent; width: 100%; text-align: left;
+      transition: background .15s;
+    }
+    .nav-item:hover { background: var(--bg3); }
+    .nav-item.active { background: rgba(75,156,245,.12); color: var(--accent); font-weight: 600; }
+    .nav-item .icon { width: 16px; text-align: center; font-size: .9rem; flex-shrink: 0; }
+    .nav-spacer { flex: 1; }
+    .nav-footer { padding: .75rem .5rem; border-top: 1px solid var(--border); font-size: .72rem; color: var(--muted); }
+
+    /* ── MAIN ── */
+    .main { overflow-y: auto; padding: 1.75rem 2rem; display: flex; flex-direction: column; gap: 1.75rem; }
+
+    /* ── PAGE HEADER ── */
+    .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+    .page-header h1 { font-size: 1.3rem; font-weight: 600; color: var(--text); }
+    .page-header p { font-size: .8rem; color: var(--muted); margin-top: .2rem; }
+    .btn-primary { padding: .5rem 1.1rem; background: var(--accent); color: #fff; border: none; border-radius: var(--r); font-size: .82rem; font-weight: 600; cursor: pointer; font-family: var(--sans); transition: background .15s; }
+    .btn-primary:hover { background: #3b8de0; }
+
+    /* ── STATS CARDS ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+    .stat-card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 1.25rem 1.1rem; display: flex; flex-direction: column; gap: .4rem;
+      transition: border-color .2s;
+    }
+    .stat-card:hover { border-color: var(--border2); }
+    .stat-card .label { font-family: var(--mono); font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .stat-card .value { font-size: 2rem; font-weight: 600; line-height: 1; }
+    .stat-card .sub { font-size: .72rem; color: var(--muted); }
+    .c-accent  { color: var(--accent); }
+    .c-success { color: var(--success); }
+    .c-warn    { color: var(--warn); }
+    .c-danger  { color: var(--danger); }
+    .c-teal    { color: var(--accent2); }
+
+    /* ── SECTIONS ── */
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .85rem; }
+    .section-head h2 { font-size: .9rem; font-weight: 600; color: var(--text); }
+    .section-head a { font-size: .75rem; color: var(--accent); text-decoration: none; }
+    .section-head a:hover { text-decoration: underline; }
+
+    /* ── TABLE ── */
+    .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    thead { background: var(--bg3); }
+    th { padding: .7rem 1rem; text-align: left; font-family: var(--mono); font-size: .65rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    td { padding: .7rem 1rem; border-top: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+    tr:hover td { background: rgba(99,120,171,.05); }
+    .td-muted { color: var(--muted); font-size: .78rem; }
+
+    /* ── BADGES ── */
+    .badge { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; border-radius: 4px; font-family: var(--mono); font-size: .68rem; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+    .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .badge-attente  { background: rgba(245,158,11,.12); color: var(--warn); }
+    .badge-approuv  { background: rgba(34,197,94,.12);  color: var(--success); }
+    .badge-cours    { background: rgba(75,156,245,.12);  color: var(--accent); }
+    .badge-refus    { background: rgba(239,68,68,.12);   color: var(--danger); }
+    .badge-restitue { background: rgba(99,120,171,.12);  color: var(--muted); }
+    .badge-retard   { background: rgba(239,68,68,.2);    color: var(--danger); }
+    .badge-dispo    { background: rgba(34,197,94,.12);   color: var(--success); }
+    .badge-emprunte { background: rgba(245,158,11,.12);  color: var(--warn); }
+    .badge-maint    { background: rgba(239,68,68,.12);   color: var(--danger); }
+
+    /* ── ACTION BTN ── */
+    .btn-action { padding: .25rem .6rem; border-radius: 4px; font-size: .72rem; font-weight: 600; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font-family: var(--sans); transition: all .15s; }
+    .btn-action:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-action.ok:hover { border-color: var(--success); color: var(--success); }
+    .btn-action.ko:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ── 2-COL ROW ── */
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+
+    /* ── CHART BAR ── */
+    .bar-list { display: flex; flex-direction: column; gap: .7rem; padding: 1rem; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); }
+    .bar-item { display: flex; flex-direction: column; gap: .3rem; }
+    .bar-label { display: flex; justify-content: space-between; font-size: .78rem; color: var(--text); }
+    .bar-label span:last-child { color: var(--muted); font-family: var(--mono); font-size: .72rem; }
+    .bar-track { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1s cubic-bezier(.4,0,.2,1); }
+
+    /* ── EMPTY ── */
+    .empty-row td { text-align: center; padding: 2rem; color: var(--muted); font-size: .82rem; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      padding: .75rem 1.25rem; border-radius: var(--r);
+      font-size: .82rem; font-weight: 500; z-index: 9999;
+      display: none; animation: slideUp .25s ease;
+    }
+    #toast.show { display: block; }
+    #toast.success { background: rgba(34,197,94,.15); border: 1px solid rgba(34,197,94,.3); color: var(--success); }
+    #toast.error   { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.3); color: var(--danger); }
+    @keyframes slideUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; } }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7);
+      display: none; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg2); border: 1px solid var(--border2);
+      border-radius: 12px; padding: 2rem; width: 420px; max-width: 95vw;
+    }
+    .modal h3 { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; }
+    .modal-body { display: flex; flex-direction: column; gap: .85rem; }
+    .field-label { font-family: var(--mono); font-size: .68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: .3rem; }
+    .field-input, .field-select, .field-textarea {
+      width: 100%; padding: .55rem .8rem;
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); font-family: var(--sans); font-size: .85rem; outline: none;
+      transition: border-color .2s;
+    }
+    .field-input:focus, .field-select:focus, .field-textarea:focus { border-color: var(--accent); }
+    .field-select option { background: var(--bg3); }
+    .field-textarea { resize: vertical; min-height: 80px; }
+    .modal-footer { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1.25rem; }
+    .btn-cancel { padding: .5rem 1rem; background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); cursor: pointer; font-size: .82rem; font-family: var(--sans); }
+    .btn-cancel:hover { border-color: var(--border2); }
+    .btn-confirm { padding: .5rem 1.1rem; background: var(--accent); border: none; border-radius: 6px; color: #fff; cursor: pointer; font-size: .82rem; font-weight: 600; font-family: var(--sans); transition: background .15s; }
+    .btn-confirm:hover { background: #3b8de0; }
+    .btn-confirm.danger { background: var(--danger); }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <a href="/" class="topbar-logo">SyG<span>MAT</span></a>
+    <div class="topbar-sep"></div>
+    <span class="topbar-title">Tableau de bord administrateur</span>
+    <div class="topbar-right">
+      <div class="topbar-user">
+        <div class="avatar" id="user-avatar">AD</div>
+        <span id="user-name">Admin</span>
+      </div>
+      <button class="btn-sm btn-danger" onclick="logout()">Déconnexion</button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <span class="nav-section">Navigation</span>
+    <a class="nav-item active" href="#" onclick="showSection('dashboard')">
+      <span class="icon">📊</span> Tableau de bord
+    </a>
+    <a class="nav-item" href="#" onclick="showSection('demandes')">
+      <span class="icon">📋</span> Demandes
+    </a>
+    <a class="nav-item" href="#" onclick="showSection('materiels')">
+      <span class="icon">🔭</span> Matériels
+    </a>
+    <a class="nav-item" href="#" onclick="showSection('maintenances')">
+      <span class="icon">🔧</span> Maintenances
+    </a>
+    <a class="nav-item" href="#" onclick="showSection('utilisateurs')">
+      <span class="icon">👥</span> Utilisateurs
+    </a>
+
+    <span class="nav-section">Outils</span>
+    <a class="nav-item" href="/chatbot/">
+      <span class="icon">🤖</span> Assistant IA
+    </a>
+    <a class="nav-item" href="/admin/">
+      <span class="icon">⚙️</span> Admin Django
+    </a>
+
+    <div class="nav-spacer"></div>
+    <div class="nav-footer">SyGMAT v1.0 · UFR SI</div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── SECTION DASHBOARD ── -->
+    <div id="section-dashboard">
+
+      <div class="page-header">
+        <div>
+          <h1>Vue d'ensemble</h1>
+          <p id="last-update">Chargement…</p>
+        </div>
+        <button class="btn-primary" onclick="loadDashboard()">↻ Actualiser</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="label">Équipements</div><div class="value c-accent" id="s-total">—</div><div class="sub">actifs dans le parc</div></div>
+        <div class="stat-card"><div class="label">Disponibles</div><div class="value c-success" id="s-dispo">—</div><div class="sub">prêts à l'emprunt</div></div>
+        <div class="stat-card"><div class="label">Empruntés</div><div class="value c-warn" id="s-empr">—</div><div class="sub">actuellement sur terrain</div></div>
+        <div class="stat-card"><div class="label">Maintenance</div><div class="value c-danger" id="s-maint">—</div><div class="sub">en réparation</div></div>
+        <div class="stat-card"><div class="label">En attente</div><div class="value c-teal" id="s-attente">—</div><div class="sub">demandes à valider</div></div>
+        <div class="stat-card"><div class="label">En retard</div><div class="value c-danger" id="s-retard">—</div><div class="sub">restitutions dépassées</div></div>
+      </div>
+
+      <!-- 2 colonnes : demandes récentes + taux d'utilisation -->
+      <div class="row-2">
+        <div>
+          <div class="section-head">
+            <h2>Demandes en attente</h2>
+            <a href="#" onclick="showSection('demandes')">Voir tout →</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Étudiant</th><th>Matériel</th><th>Dates</th><th>Action</th></tr>
+              </thead>
+              <tbody id="tbl-attente">
+                <tr class="empty-row"><td colspan="4">Chargement…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="section-head">
+            <h2>Taux d'utilisation par catégorie</h2>
+          </div>
+          <div class="bar-list" id="bar-categories">
+            <div style="color:var(--muted);font-size:.8rem;padding:.5rem 0">Chargement…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Maintenances ouvertes -->
+      <div>
+        <div class="section-head">
+          <h2>Maintenances en cours</h2>
+          <a href="#" onclick="showSection('maintenances')">Voir tout →</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Matériel</th><th>Type</th><th>Signalé le</th><th>Statut</th><th>Action</th></tr>
+            </thead>
+            <tbody id="tbl-maintenances">
+              <tr class="empty-row"><td colspan="5">Chargement…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /dashboard -->
+
+    <!-- ── SECTION DEMANDES ── -->
+    <div id="section-demandes" style="display:none">
+      <div class="page-header">
+        <div><h1>Demandes d'emprunt</h1><p>Validation et suivi de toutes les demandes</p></div>
+        <div style="display:flex;gap:.5rem;align-items:center">
+          <select class="field-select" style="width:160px" id="filter-statut" onchange="loadDemandes()">
+            <option value="">Tous les statuts</option>
+            <option value="en_attente">En attente</option>
+            <option value="approuvee">Approuvées</option>
+            <option value="en_cours">En cours</option>
+            <option value="refusee">Refusées</option>
+            <option value="restituee">Restituées</option>
+            <option value="en_retard">En retard</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Étudiant</th><th>Matériel(s)</th><th>Début</th><th>Fin</th><th>Emplacement</th><th>Statut</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="tbl-demandes-all">
+            <tr class="empty-row"><td colspan="8">Chargement…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── SECTION MATERIELS ── -->
+    <div id="section-materiels" style="display:none">
+      <div class="page-header">
+        <div><h1>Catalogue matériel</h1><p>Gestion du parc d'équipements</p></div>
+        <button class="btn-primary" onclick="openModalMateriel()">+ Ajouter</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Nom</th><th>Catégorie</th><th>N° Série</th><th>État</th><th>Acquisition</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="tbl-materiels">
+            <tr class="empty-row"><td colspan="6">Chargement…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── SECTION MAINTENANCES ── -->
+    <div id="section-maintenances" style="display:none">
+      <div class="page-header">
+        <div><h1>Maintenances</h1><p>Signalements et suivi des réparations</p></div>
+        <button class="btn-primary" onclick="openModalMaintenance()">+ Signaler</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Matériel</th><th>Type</th><th>Description</th><th>Signalé le</th><th>Résolution</th><th>Statut</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="tbl-maintenances-all">
+            <tr class="empty-row"><td colspan="7">Chargement…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── SECTION UTILISATEURS ── -->
+    <div id="section-utilisateurs" style="display:none">
+      <div class="page-header">
+        <div><h1>Utilisateurs</h1><p>Gestion des comptes et des rôles</p></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Filière</th><th>Niveau</th><th>Téléphone</th></tr>
+          </thead>
+          <tbody id="tbl-utilisateurs">
+            <tr class="empty-row"><td colspan="6">Chargement…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div><!-- /app -->
+
+<!-- MODAL : Validation demande -->
+<div class="modal-overlay" id="modal-validation">
+  <div class="modal">
+    <h3>Valider la demande #<span id="modal-demande-id"></span></h3>
+    <div class="modal-body">
+      <div>
+        <div class="field-label">Décision</div>
+        <select class="field-select" id="modal-statut">
+          <option value="approuvee">✅ Approuver</option>
+          <option value="refusee">❌ Refuser</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">Commentaire (optionnel)</div>
+        <textarea class="field-textarea" id="modal-commentaire" placeholder="Motif de refus, instructions…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-validation')">Annuler</button>
+      <button class="btn-confirm" onclick="submitValidation()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL : Ajouter matériel -->
+<div class="modal-overlay" id="modal-materiel">
+  <div class="modal">
+    <h3 id="modal-mat-title">Ajouter un matériel</h3>
+    <div class="modal-body">
+      <div><div class="field-label">Nom</div><input class="field-input" id="mat-nom" placeholder="Station Totale Leica TS06"></div>
+      <div><div class="field-label">Catégorie</div>
+        <select class="field-select" id="mat-categorie"><option value="">— Sélectionner —</option></select>
+      </div>
+      <div><div class="field-label">Numéro de série</div><input class="field-input" id="mat-serie" placeholder="SN-XXXX-YYYY"></div>
+      <div><div class="field-label">État</div>
+        <select class="field-select" id="mat-etat">
+          <option value="disponible">Disponible</option>
+          <option value="maintenance">En maintenance</option>
+          <option value="hors_service">Hors service</option>
+        </select>
+      </div>
+      <div><div class="field-label">Description</div><textarea class="field-textarea" id="mat-desc" placeholder="Description…"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-materiel')">Annuler</button>
+      <button class="btn-confirm" onclick="submitMateriel()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL : Signaler maintenance -->
+<div class="modal-overlay" id="modal-maintenance">
+  <div class="modal">
+    <h3>Signaler une maintenance</h3>
+    <div class="modal-body">
+      <div><div class="field-label">Matériel</div>
+        <select class="field-select" id="maint-materiel"><option value="">— Sélectionner —</option></select>
+      </div>
+      <div><div class="field-label">Type</div>
+        <select class="field-select" id="maint-type">
+          <option value="corrective">Corrective (panne)</option>
+          <option value="preventive">Préventive (révision)</option>
+        </select>
+      </div>
+      <div><div class="field-label">Description</div><textarea class="field-textarea" id="maint-desc" placeholder="Décrire le problème constaté…"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-maintenance')">Annuler</button>
+      <button class="btn-confirm" onclick="submitMaintenance()">Signaler</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '/api/v1';
+let ACCESS = localStorage.getItem('sygmat_access') || '';
+let REFRESH = localStorage.getItem('sygmat_refresh') || '';
+let _pendingDemandeId = null;
+
+// ── Auth ──
+async function apiFetch(url, opts = {}) {
+  opts.headers = { ...opts.headers, Authorization: `Bearer ${ACCESS}`, 'Content-Type': 'application/json' };
+  let r = await fetch(url, opts);
+  if (r.status === 401) {
+    const ok = await refreshToken();
+    if (!ok) { logout(); return null; }
+    opts.headers.Authorization = `Bearer ${ACCESS}`;
+    r = await fetch(url, opts);
+  }
+  return r;
+}
+
+async function refreshToken() {
+  const r = await fetch(`${API}/auth/token/refresh/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh: REFRESH }) });
+  if (!r.ok) return false;
+  const d = await r.json();
+  ACCESS = d.access;
+  localStorage.setItem('sygmat_access', ACCESS);
+  return true;
+}
+
+function logout() {
+  localStorage.clear();
+  window.location.href = '/';
+}
+
+// ── Toast ──
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Sections ──
+const SECTIONS = ['dashboard', 'demandes', 'materiels', 'maintenances', 'utilisateurs'];
+function showSection(name) {
+  SECTIONS.forEach(s => {
+    document.getElementById(`section-${s}`).style.display = s === name ? '' : 'none';
+  });
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.textContent.trim().toLowerCase().includes(
+      name === 'dashboard' ? 'tableau' : name.slice(0, 6)
+    ));
+  });
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'demandes')  loadDemandes();
+  if (name === 'materiels') loadMateriels();
+  if (name === 'maintenances') loadMaintenancesAll();
+  if (name === 'utilisateurs') loadUtilisateurs();
+}
+
+// ── Badge helper ──
+function badge(statut) {
+  const map = {
+    en_attente: ['badge-attente','En attente'],
+    approuvee:  ['badge-approuv','Approuvée'],
+    en_cours:   ['badge-cours','En cours'],
+    refusee:    ['badge-refus','Refusée'],
+    restituee:  ['badge-restitue','Restituée'],
+    en_retard:  ['badge-retard','En retard'],
+    disponible: ['badge-dispo','Disponible'],
+    emprunte:   ['badge-emprunte','Emprunté'],
+    maintenance:['badge-maint','Maintenance'],
+    ouvert:     ['badge-attente','Ouvert'],
+    en_cours:   ['badge-cours','En cours'],
+    resolu:     ['badge-dispo','Résolu'],
+  };
+  const [cls, label] = map[statut] || ['badge-restitue', statut];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function fmtDate(d) { return d ? new Date(d).toLocaleDateString('fr-FR') : '—'; }
+
+// ──────────────────────────────────────────────
+// DASHBOARD
+// ──────────────────────────────────────────────
+async function loadDashboard() {
+  document.getElementById('last-update').textContent = 'Actualisation…';
+
+  const r = await apiFetch(`${API}/dashboard/`);
+  if (!r || !r.ok) { toast('Erreur chargement dashboard', 'error'); return; }
+  const d = await r.json();
+
+  document.getElementById('s-total').textContent   = d.materiels.total;
+  document.getElementById('s-dispo').textContent   = d.materiels.disponibles;
+  document.getElementById('s-empr').textContent    = d.materiels.empruntes;
+  document.getElementById('s-maint').textContent   = d.materiels.maintenance;
+  document.getElementById('s-attente').textContent = d.demandes.en_attente;
+  document.getElementById('s-retard').textContent  = d.demandes.en_retard;
+  document.getElementById('last-update').textContent = 'Mis à jour ' + new Date().toLocaleTimeString('fr-FR');
+
+  // Demandes en attente
+  loadDemandesAttente();
+  loadMaintenancesRecentes();
+}
+
+async function loadDemandesAttente() {
+  const r = await apiFetch(`${API}/demandes/?statut=en_attente&page_size=5`);
+  const tbody = document.getElementById('tbl-attente');
+  if (!r || !r.ok) { tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Erreur</td></tr>'; return; }
+  const data = await r.json();
+  const items = data.results || data;
+  if (!items.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="4">Aucune demande en attente 🎉</td></tr>'; return; }
+  tbody.innerHTML = items.slice(0, 6).map(d => {
+    const mat = d.lignes.map(l => l.materiel_nom).join(', ') || '—';
+    return `<tr>
+      <td><strong>${d.utilisateur.first_name} ${d.utilisateur.last_name}</strong><br><span class="td-muted">${d.utilisateur.filiere || ''}</span></td>
+      <td class="td-muted">${mat}</td>
+      <td class="td-muted">${fmtDate(d.date_debut)} → ${fmtDate(d.date_fin)}</td>
+      <td>
+        <button class="btn-action ok" onclick="openValidation(${d.id})">Valider</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadMaintenancesRecentes() {
+  const r = await apiFetch(`${API}/maintenances/?statut=ouvert&page_size=5`);
+  const tbody = document.getElementById('tbl-maintenances');
+  if (!r || !r.ok) return;
+  const data = await r.json();
+  const items = data.results || data;
+  if (!items.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Aucune maintenance en cours</td></tr>'; return; }
+  tbody.innerHTML = items.map(m => `<tr>
+    <td><strong>${m.materiel_nom}</strong></td>
+    <td class="td-muted">${m.type}</td>
+    <td class="td-muted">${fmtDate(m.date_signalement)}</td>
+    <td>${badge(m.statut)}</td>
+    <td><button class="btn-action ok" onclick="resoudreMaintenance(${m.id})">Résoudre</button></td>
+  </tr>`).join('');
+}
+
+// ──────────────────────────────────────────────
+// DEMANDES
+// ──────────────────────────────────────────────
+async function loadDemandes() {
+  const statut = document.getElementById('filter-statut').value;
+  const url = statut ? `${API}/demandes/?statut=${statut}` : `${API}/demandes/`;
+  const r = await apiFetch(url);
+  const tbody = document.getElementById('tbl-demandes-all');
+  if (!r || !r.ok) { tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Erreur</td></tr>'; return; }
+  const data = await r.json();
+  const items = data.results || data;
+  if (!items.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Aucune demande</td></tr>'; return; }
+  tbody.innerHTML = items.map(d => {
+    const mat = d.lignes.map(l => l.materiel_nom).join(', ') || '—';
+    const loc = d.emplacement ? d.emplacement.libelle : '—';
+    const actions = ['en_attente'].includes(d.statut)
+      ? `<button class="btn-action" onclick="openValidation(${d.id})">Valider</button>`
+      : `<button class="btn-action" disabled style="opacity:.4">—</button>`;
+    return `<tr>
+      <td class="td-muted">#${d.id}</td>
+      <td><strong>${d.utilisateur.first_name} ${d.utilisateur.last_name}</strong></td>
+      <td class="td-muted">${mat}</td>
+      <td class="td-muted">${fmtDate(d.date_debut)}</td>
+      <td class="td-muted">${fmtDate(d.date_fin)}</td>
+      <td class="td-muted">${loc}</td>
+      <td>${badge(d.statut)}</td>
+      <td>${actions}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ──────────────────────────────────────────────
+// MATERIELS
+// ──────────────────────────────────────────────
+async function loadMateriels() {
+  const r = await apiFetch(`${API}/materiels/?page_size=100`);
+  const tbody = document.getElementById('tbl-materiels');
+  if (!r || !r.ok) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Erreur</td></tr>'; return; }
+  const data = await r.json();
+  const items = data.results || data;
+  if (!items.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun matériel enregistré</td></tr>'; return; }
+  tbody.innerHTML = items.map(m => `<tr>
+    <td><strong>${m.nom}</strong></td>
+    <td class="td-muted">${m.categorie_nom || '—'}</td>
+    <td class="td-muted" style="font-family:var(--mono);font-size:.75rem">${m.numero_serie}</td>
+    <td>${badge(m.etat)}</td>
+    <td class="td-muted">${fmtDate(m.date_acquisition)}</td>
+    <td>
+      <button class="btn-action" onclick="signalerMaintenance(${m.id},'${m.nom}')">🔧 Maintenance</button>
+    </td>
+  </tr>`).join('');
+}
+
+// ──────────────────────────────────────────────
+// MAINTENANCES
+// ──────────────────────────────────────────────
+async function loadMaintenancesAll() {
+  const r = await apiFetch(`${API}/maintenances/`);
+  const tbody = document.getElementById('tbl-maintenances-all');
+  if (!r || !r.ok) return;
+  const data = await r.json();
+  const items = data.results || data;
+  if (!items.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Aucune maintenance</td></tr>'; return; }
+  tbody.innerHTML = items.map(m => `<tr>
+    <td><strong>${m.materiel_nom}</strong></td>
+    <td class="td-muted">${m.type}</td>
+    <td class="td-muted" style="max-width:200px">${m.description || '—'}</td>
+    <td class="td-muted">${fmtDate(m.date_signalement)}</td>
+    <td class="td-muted">${fmtDate(m.date_resolution)}</td>
+    <td>${badge(m.statut)}</td>
+    <td>${m.statut !== 'resolu' ? `<button class="btn-action ok" onclick="resoudreMaintenance(${m.id})">Résoudre</button>` : '✓'}</td>
+  </tr>`).join('');
+}
+
+async function resoudreMaintenance(id) {
+  const r = await apiFetch(`${API}/maintenances/${id}/resoudre/`, { method: 'POST' });
+  if (r && r.ok) { toast('Maintenance résolue !'); loadDashboard(); loadMaintenancesAll(); }
+  else toast('Erreur', 'error');
+}
+
+// ──────────────────────────────────────────────
+// UTILISATEURS
+// ──────────────────────────────────────────────
+async function loadUtilisateurs() {
+  const r = await apiFetch(`${API}/utilisateurs/`);
+  const tbody = document.getElementById('tbl-utilisateurs');
+  if (!r || !r.ok) return;
+  const data = await r.json();
+  const items = data.results || data;
+  if (!items.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Aucun utilisateur</td></tr>'; return; }
+  tbody.innerHTML = items.map(u => `<tr>
+    <td><strong>${u.first_name} ${u.last_name}</strong></td>
+    <td class="td-muted">${u.email}</td>
+    <td>${badge(u.role)}</td>
+    <td class="td-muted">${u.filiere || '—'}</td>
+    <td class="td-muted">${u.niveau || '—'}</td>
+    <td class="td-muted">${u.telephone || '—'}</td>
+  </tr>`).join('');
+}
+
+// ──────────────────────────────────────────────
+// MODALS
+// ──────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openValidation(id) {
+  _pendingDemandeId = id;
+  document.getElementById('modal-demande-id').textContent = id;
+  document.getElementById('modal-commentaire').value = '';
+  openModal('modal-validation');
+}
+
+async function submitValidation() {
+  const statut = document.getElementById('modal-statut').value;
+  const commentaire = document.getElementById('modal-commentaire').value;
+  const r = await apiFetch(`${API}/demandes/${_pendingDemandeId}/valider/`, {
+    method: 'POST',
+    body: JSON.stringify({ statut, commentaire }),
+  });
+  if (r && r.ok) {
+    toast(`Demande ${statut === 'approuvee' ? 'approuvée' : 'refusée'} !`);
+    closeModal('modal-validation');
+    loadDashboard();
+    loadDemandes();
+  } else toast('Erreur lors de la validation', 'error');
+}
+
+async function openModalMateriel() {
+  // Charger catégories
+  const r = await apiFetch(`${API}/categories/`);
+  if (r && r.ok) {
+    const data = await r.json();
+    const cats = data.results || data;
+    const sel = document.getElementById('mat-categorie');
+    sel.innerHTML = '<option value="">— Sélectionner —</option>' +
+      cats.map(c => `<option value="${c.id}">${c.libelle}</option>`).join('');
+  }
+  openModal('modal-materiel');
+}
+
+async function submitMateriel() {
+  const body = {
+    nom: document.getElementById('mat-nom').value,
+    categorie: document.getElementById('mat-categorie').value || null,
+    numero_serie: document.getElementById('mat-serie').value,
+    etat: document.getElementById('mat-etat').value,
+    description: document.getElementById('mat-desc').value,
+    actif: true,
+  };
+  const r = await apiFetch(`${API}/materiels/`, { method: 'POST', body: JSON.stringify(body) });
+  if (r && r.ok) { toast('Matériel ajouté !'); closeModal('modal-materiel'); loadMateriels(); }
+  else toast('Erreur lors de l\'ajout', 'error');
+}
+
+async function openModalMaintenance() {
+  const r = await apiFetch(`${API}/materiels/`);
+  if (r && r.ok) {
+    const data = await r.json();
+    const mats = data.results || data;
+    const sel = document.getElementById('maint-materiel');
+    sel.innerHTML = '<option value="">— Sélectionner —</option>' +
+      mats.map(m => `<option value="${m.id}">${m.nom} (${m.numero_serie})</option>`).join('');
+  }
+  openModal('modal-maintenance');
+}
+
+function signalerMaintenance(id, nom) {
+  openModalMaintenance().then(() => {
+    document.getElementById('maint-materiel').value = id;
+  });
+}
+
+async function submitMaintenance() {
+  const body = {
+    materiel: document.getElementById('maint-materiel').value,
+    type: document.getElementById('maint-type').value,
+    description: document.getElementById('maint-desc').value,
+  };
+  const r = await apiFetch(`${API}/maintenances/`, { method: 'POST', body: JSON.stringify(body) });
+  if (r && r.ok) { toast('Maintenance signalée !'); closeModal('modal-maintenance'); loadMaintenancesAll(); }
+  else toast('Erreur', 'error');
+}
+
+// Fermer modals en cliquant l'overlay
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// ── Init ──
+(function init() {
+  if (!ACCESS) { window.location.href = '/'; return; }
+  const name = localStorage.getItem('sygmat_user') || 'Admin';
+  document.getElementById('user-name').textContent = name;
+  document.getElementById('user-avatar').textContent = name.slice(0, 2).toUpperCase();
+  loadDashboard();
+})();
+</script>
+</body>
+</html>
